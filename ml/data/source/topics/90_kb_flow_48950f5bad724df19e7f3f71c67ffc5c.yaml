@@ -1,0 +1,14 @@
+category: kb_flow
+topics:
+- id: kb_devise_lactivite_calculees
+  answer: "À la création, choisis la devise dans le champ « Devise » : toutes les dépenses de l'activité seront calculées dans cette devise. Il n'y a pas de devise par défaut, tu dois la choisir."
+  keywords:
+  - "devise"
+  - "l'activité"
+  - "calculées"
+  - "création"
+  questions:
+  - "Comment changer la devise d'une activité ?"
+  - "Comment changer la devise de mon activité ?"
+  - "Où changer la devise d'une activité ?"
+  - "Je veux changer la devise de cette activité"
