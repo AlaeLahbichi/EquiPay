@@ -23,6 +23,7 @@ sur téléphone.
 Sorties (data/processed/) :
   train.jsonl, valid.jsonl, test.jsonl   format chat de mlx-lm
   eval.jsonl                             test + métadonnées pour la notation (catégorie…)
+  knowledge.jsonl                        questions d'entraînement par sujet (base du RAG)
   manifest.json                          tailles, catégories et empreinte (traçabilité MLflow)
 """
 
@@ -201,12 +202,15 @@ def main() -> None:
 
     splits = {"train": [], "valid": [], "test": []}
     evaluation = []
+    knowledge = []  # questions d'entraînement + réponse : base de connaissances du RAG (sans le test)
     for topic, questions, answer, keywords, kind, n_test, n_valid, category in groups:
         qs = list(questions)
         rng.shuffle(qs)
         test, valid, train = qs[:n_test], qs[n_test:n_test + n_valid], qs[n_test + n_valid:]
         for q in train:
             splits["train"] += [chat(system, v, answer) for v in variants(q, rng)]
+            knowledge.append({"topic": topic, "category": category, "kind": kind,
+                              "question": q, "answer": answer, "keywords": keywords})
         splits["valid"] += [chat(system, q, answer) for q in valid]
         for q in test:
             splits["test"].append(chat(system, q, answer))
@@ -217,7 +221,7 @@ def main() -> None:
 
     rng.shuffle(splits["train"])
     OUT.mkdir(parents=True, exist_ok=True)
-    files = {**splits, "eval": evaluation}
+    files = {**splits, "eval": evaluation, "knowledge": knowledge}
     for name, rows in files.items():
         with open(OUT / f"{name}.jsonl", "w", encoding="utf-8") as f:
             for row in rows:

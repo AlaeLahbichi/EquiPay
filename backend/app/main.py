@@ -1,4 +1,6 @@
 import datetime as dt
+import hmac
+import json
 import logging
 import threading
 import time
@@ -6,12 +8,14 @@ from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+import httpx
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import chat_store, config, quota
-from .assistant import Assistant
+from .assistant import Assistant, AssistantBusy
 from .auth import User, current_user, optional_user
 from .describe import ExpenseDescriber
 from .receipts import ReceiptScanner
@@ -60,15 +64,56 @@ def get_trip_writer(request: Request) -> TripWriter:
     return request.app.state.trip_writer
 
 
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     activity_id: UUID | None = None
+    # Derniers messages de la conversation (mémoire) : envoyés par l'app, 6 gardés par le modèle
+    history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+
+
+class FeedbackRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(min_length=1, max_length=4000)
+    rating: Literal[1, -1]
+    comment: str | None = Field(default=None, max_length=500)
 
 
 class ChatResponse(BaseModel):
     answer: str
     model_version: str | None
     latency_ms: int
+    # Boutons proposés par l'assistant : open_activity, open_budget, add_recurring
+    actions: list[dict] = Field(default_factory=list)
+
+
+class KBFlowClassifyRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+
+
+class KBFlowFeedbackItem(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str | None = Field(default=None, max_length=4000)
+
+
+class KBFlowGroupRequest(BaseModel):
+    feedback: list[KBFlowFeedbackItem] = Field(max_length=200)
+
+
+class KBFlowDraftRequest(BaseModel):
+    feedback: list[KBFlowFeedbackItem] = Field(min_length=1, max_length=20)
+
+
+def require_kb_flow_key(x_kb_flow_key: str | None = Header(default=None)) -> None:
+    """Protège les routes internes appelées par n8n ; sans clé configurée, elles restent fermées."""
+    expected = config.KB_FLOW_API_KEY
+    if not expected or not x_kb_flow_key or not hmac.compare_digest(x_kb_flow_key, expected):
+        raise HTTPException(status_code=401, detail="Accès interne non autorisé.")
 
 
 @app.get("/")
@@ -100,15 +145,180 @@ def chat(
     assistant: Assistant = Depends(get_assistant),
 ):
     question = body.message.strip()
+    history = [t.model_dump() for t in body.history]
     start = time.perf_counter()
+    parts, actions = [], []
     try:
-        answer = assistant.answer(question)
+        for part in assistant.reply(question, history, user):
+            (actions if isinstance(part, dict) else parts).append(part)
+    except AssistantBusy as e:
+        raise HTTPException(503, str(e)) from e
     except RuntimeError as e:
         raise HTTPException(503, "L'assistant est momentanément indisponible. Réessaie plus tard.") from e
+    answer = "".join(parts).strip()
     latency_ms = int((time.perf_counter() - start) * 1000)
     if user:
         chat_store.save_exchange(user, question, answer, str(body.activity_id) if body.activity_id else None)
-    return ChatResponse(answer=answer, model_version=assistant.version, latency_ms=latency_ms)
+    return ChatResponse(answer=answer, model_version=assistant.version, latency_ms=latency_ms, actions=actions)
+
+
+@app.post("/chat/stream")
+def chat_stream(
+    body: ChatRequest,
+    user: User | None = Depends(optional_user),
+    assistant: Assistant = Depends(get_assistant),
+):
+    """Même réponse que /chat, envoyée au fil de l'eau : une ligne JSON par morceau
+    ({"delta": "…"}) ou action ({"action": {…}}), puis {"done": true, …} ou {"error": "…"}."""
+    question = body.message.strip()
+    history = [t.model_dump() for t in body.history]
+
+    def lines():
+        start, parts, actions = time.perf_counter(), [], []
+        try:
+            for delta in assistant.reply(question, history, user):
+                if isinstance(delta, dict):
+                    actions.append(delta)
+                    yield json.dumps({"action": delta}, ensure_ascii=False) + "\n"
+                    continue
+                parts.append(delta)
+                yield json.dumps({"delta": delta}, ensure_ascii=False) + "\n"
+        except AssistantBusy as e:
+            yield json.dumps({"error": str(e)}, ensure_ascii=False) + "\n"
+            return
+        except RuntimeError:
+            yield json.dumps({"error": "L'assistant est momentanément indisponible. Réessaie plus tard."},
+                             ensure_ascii=False) + "\n"
+            return
+        answer = "".join(parts).strip()
+        if user:
+            chat_store.save_exchange(user, question, answer, str(body.activity_id) if body.activity_id else None)
+        yield json.dumps({"done": True, "answer": answer, "actions": actions, "model_version": assistant.version,
+                          "latency_ms": int((time.perf_counter() - start) * 1000)}, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+@app.post("/chat/feedback", status_code=204)
+def chat_feedback(body: FeedbackRequest, user: User | None = Depends(optional_user)):
+    """Avis 👍 / 👎 sur une réponse : gardé pour améliorer la base de connaissances et le prochain entraînement."""
+    chat_store.save_feedback(user, body.question.strip(), body.answer.strip(), body.rating, body.comment)
+
+
+@app.post("/internal/kb-flow/classify")
+def kb_flow_classify(
+    body: KBFlowClassifyRequest,
+    _: None = Depends(require_kb_flow_key),
+    assistant: Assistant = Depends(get_assistant),
+):
+    """Classe un avis négatif pour KB-Flow sans générer ni publier de contenu."""
+    if not assistant.ready:
+        assistant.load()
+    if not assistant.ready:
+        raise HTTPException(status_code=503, detail="Le modèle de classification est indisponible.")
+    from .pipeline import decide
+
+    decision = decide(assistant.kb, body.question.strip(), [])
+    if decision.route == "refusal":
+        category = "off_topic"
+    elif decision.route == "support":
+        category = "unresolved"
+    else:
+        category = "in_scope"
+    return {
+        "category": category,
+        "route": decision.route,
+        "reason": decision.reason,
+        "topic": decision.analysis.topics[0][0] if decision.analysis.topics else None,
+    }
+
+
+@app.post("/internal/kb-flow/group")
+def kb_flow_group(
+    body: KBFlowGroupRequest,
+    _: None = Depends(require_kb_flow_key),
+    assistant: Assistant = Depends(get_assistant),
+):
+    """Regroupe les avis similaires ; les groupes de moins de trois restent en attente."""
+    if not assistant.ready:
+        assistant.load()
+    if not assistant.ready:
+        raise HTTPException(status_code=503, detail="Le modèle de recherche est indisponible.")
+    from .kb_flow import group_feedback
+
+    return group_feedback([item.model_dump() for item in body.feedback], assistant)
+
+
+@app.post("/internal/kb-flow/draft")
+def kb_flow_draft(
+    body: KBFlowDraftRequest,
+    _: None = Depends(require_kb_flow_key),
+    assistant: Assistant = Depends(get_assistant),
+):
+    """Produit un brouillon documentaire ; il doit toujours être validé avant intégration."""
+    if not assistant.ready:
+        assistant.load()
+    if not assistant.ready:
+        raise HTTPException(status_code=503, detail="Le modèle de rédaction est indisponible.")
+    from .kb_flow import draft_topic
+
+    try:
+        return draft_topic([item.model_dump() for item in body.feedback], assistant)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail="Impossible de générer le brouillon pour le moment.") from e
+
+
+@app.post("/internal/kb-flow/prepare")
+def kb_flow_prepare(
+    body: KBFlowGroupRequest,
+    _: None = Depends(require_kb_flow_key),
+    assistant: Assistant = Depends(get_assistant),
+):
+    """Cycle préparatoire : filtre, regroupe et propose des brouillons, sans écriture ni publication."""
+    if not assistant.ready:
+        assistant.load()
+    if not assistant.ready:
+        raise HTTPException(status_code=503, detail="Les modèles KB-Flow sont indisponibles.")
+    from .kb_flow import prepare_feedback
+
+    try:
+        return prepare_feedback([item.model_dump() for item in body.feedback], assistant)
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail="La préparation KB-Flow a échoué temporairement.") from e
+
+
+@app.post("/internal/kb-flow/run", status_code=202)
+def kb_flow_run(_: None = Depends(require_kb_flow_key)):
+    """Déclenche le workflow n8n à la demande ; le planning hebdomadaire reste géré par n8n."""
+    if not config.KB_FLOW_N8N_WEBHOOK_URL:
+        raise HTTPException(status_code=503, detail="URL du webhook n8n non configurée.")
+    try:
+        response = httpx.post(
+            config.KB_FLOW_N8N_WEBHOOK_URL,
+            headers={"X-KB-Flow-Trigger": config.KB_FLOW_API_KEY},
+            json={"source": "backend", "requested_at": dt.datetime.now(dt.UTC).isoformat()},
+            timeout=10,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as e:
+        logging.getLogger("equipay.kb_flow").exception("Déclenchement n8n impossible")
+        raise HTTPException(status_code=502, detail="Le workflow n8n n'a pas pu être déclenché.") from e
+    return {"status": "accepted", "workflow": "kb-flow"}
+
+
+@app.post("/internal/kb-flow/reload")
+def kb_flow_reload(
+    _: None = Depends(require_kb_flow_key),
+    assistant: Assistant = Depends(get_assistant),
+):
+    """Recharge l'index RAG après déploiement d'une nouvelle base de connaissances."""
+    try:
+        assistant.reload_knowledge()
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail="La base de connaissances n'a pas pu être rechargée.") from e
+    return {"status": "reloaded", "model_version": assistant.version}
 
 
 @app.get("/chat/history")

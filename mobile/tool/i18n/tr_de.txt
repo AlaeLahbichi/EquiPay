@@ -831,3 +831,6 @@
 830	Schweiz
 831	Kanada
 832	Spanien
+833	Danke für dein Feedback!
+834	Hilfreiche Antwort
+835	Nicht hilfreiche Antwort

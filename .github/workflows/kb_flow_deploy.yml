@@ -1,0 +1,39 @@
+name: KB-Flow deploy approved knowledge base
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ml/data/source/topics/90_kb_flow_*.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: equipay-kb-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # This Mac runner must share the active model directory and backend process.
+    runs-on: [self-hosted, macOS, equipay-ml]
+    steps:
+      - name: Checkout approved main branch
+        uses: actions/checkout@v4
+
+      - name: Rebuild the dataset and candidate index
+        env:
+          KB_FLOW_PYTHON: ${{ vars.KB_FLOW_PYTHON }}
+          EQUIPAY_ACTIVE_ASSISTANT_DIR: ${{ vars.EQUIPAY_ACTIVE_ASSISTANT_DIR }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          KB_FLOW_API_KEY: ${{ secrets.KB_FLOW_API_KEY }}
+          KB_FLOW_BACKEND_URL: ${{ vars.KB_FLOW_BACKEND_URL }}
+        run: |
+          set -euo pipefail
+          "$KB_FLOW_PYTHON" ml/scripts/build_dataset.py
+          candidate="$RUNNER_TEMP/kb-flow-deploy-assistant-$GITHUB_SHA"
+          mkdir -p "$candidate"
+          ln -sfn "$EQUIPAY_ACTIVE_ASSISTANT_DIR/retriever" "$candidate/retriever"
+          ln -sfn "$EQUIPAY_ACTIVE_ASSISTANT_DIR/router" "$candidate/router"
+          EQUIPAY_ASSISTANT_DIR="$candidate" "$KB_FLOW_PYTHON" ml/scripts/build_kb.py
+          python3 automation/kb_flow/deploy_kb.py "$candidate/kb" "$EQUIPAY_ACTIVE_ASSISTANT_DIR"

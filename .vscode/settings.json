@@ -2,5 +2,6 @@
   "dart.flutterHotReloadOnSave": "all",
   "files.autoSave": "afterDelay",
   "files.autoSaveDelay": 1000,
-  "java.compile.nullAnalysis.mode": "automatic"
+  "java.compile.nullAnalysis.mode": "automatic",
+  "liveServer.settings.port": 5501
 }

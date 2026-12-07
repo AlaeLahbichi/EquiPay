@@ -6,6 +6,9 @@ pyjwt[crypto]
 # Assistant IA : modèle champion chargé depuis le registre MLflow, exécuté avec MLX (Mac Apple Silicon)
 mlflow
 mlx-lm
+# Recherche (RAG) et classifieur du routeur
+sentence-transformers
+transformers
 pandas
 # Tests
 pytest

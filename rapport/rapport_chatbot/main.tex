@@ -1,0 +1,31 @@
+% =====================================================================
+%  Rapport du chatbot — EquiPay (même style que rapport_latex/main.tex)
+%  Structure : les 7 étapes et les livrables du « Guide - Livrables_Projet_Chatbot »
+%  Compilation : latexmk -pdf main.tex
+% =====================================================================
+\input{preambule}
+
+\begin{document}
+
+% Page de garde (sans numéro, non comptée)
+\input{chapitres/00_page_de_garde}
+
+% Pages liminaires : chiffres romains
+\pagenumbering{roman}
+\setcounter{page}{1}
+\input{chapitres/01_liminaires}
+
+% Corps : chiffres arabes à partir de 1
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\input{chapitres/02_introduction}
+\input{chapitres/03_probleme}
+\input{chapitres/04_decomposition}
+\input{chapitres/05_architecture}
+\input{chapitres/06_transfert}
+\input{chapitres/07_communication}
+\input{chapitres/08_evaluation}
+\input{chapitres/09_bilan}
+
+\end{document}

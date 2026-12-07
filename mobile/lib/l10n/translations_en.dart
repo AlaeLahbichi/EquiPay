@@ -796,4 +796,7 @@ const translationsEn = <String, String>{
   'Belgique': 'Belgium',
   'Suisse': 'Switzerland',
   'Espagne': 'Spain',
+  'Merci pour ton avis !': 'Thanks for your feedback!',
+  'Réponse utile': 'Helpful answer',
+  'Réponse pas utile': 'Unhelpful answer',
 };

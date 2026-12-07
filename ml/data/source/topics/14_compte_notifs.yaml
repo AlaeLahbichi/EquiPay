@@ -1,0 +1,125 @@
+# Compte (onboarding, confirmation de l'email), notifications, langues de l'app, assistant (historique,
+# avis, soldes). Vérifié dans mobile/lib/screens/onboarding/, profile/, services/notification_service.dart,
+# l10n/i18n.dart et backend/app/user_data.py.
+category: compte_notifs
+topics:
+- id: onboarding
+  answer: 'À la première connexion, EquiPay pose quelques questions qui prennent moins d''une minute : ton nom,
+    ton pseudo (@pseudo pour que tes amis te retrouvent), ta devise et ton pays, ce pour quoi tu utiliseras EquiPay
+    et comment tu l''as connue. Tu choisis ensuite ton offre.'
+  keywords:
+  - nom
+  - pseudo
+  - devise
+  - pays
+  - offre
+  questions:
+  - Pourquoi l'app me pose des questions au début ?
+  - C'est quoi l'écran « Bienvenue sur EquiPay » ?
+  - Les questions de bienvenue servent à quoi ?
+  - Je dois répondre aux questions de démarrage ?
+  - What are the welcome questions for?
+  - Pourquoi on me demande comment j'ai connu EquiPay ?
+  - Ça sert à quoi de choisir ma devise au début ?
+  - L'app me demande mon pays, pourquoi ?
+- id: confirmer_email
+  answer: 'Après une inscription par email, un lien de confirmation t''est envoyé : ouvre-le depuis ce téléphone
+    pour activer ton compte. Tant que l''email n''est pas confirmé, la connexion affiche « Confirme d''abord ton
+    email ». Pense à regarder dans les spams.'
+  keywords:
+  - lien de confirmation
+  - Confirme d'abord ton email
+  - spams
+  questions:
+  - Pourquoi je dois confirmer mon email ?
+  - L'app dit « Confirme d'abord ton email », que faire ?
+  - Je n'ai pas reçu le lien de confirmation
+  - Comment activer mon compte après l'inscription ?
+  - Vérifie ta boîte mail, ça veut dire quoi ?
+  - How do I confirm my email?
+  - Le lien de confirmation ne marche pas
+  - Ma3reftch kifach n activer le compte
+- id: devise_par_defaut
+  answer: La devise choisie au démarrage est proposée par défaut quand tu crées une activité. Tu peux toujours en
+    choisir une autre parmi les 12 devises au moment de la création.
+  keywords:
+  - devise
+  - par défaut
+  - 12 devises
+  questions:
+  - Pourquoi la devise est déjà remplie quand je crée une activité ?
+  - Comment changer ma devise par défaut ?
+  - La devise proposée vient d'où ?
+  - Je peux créer une activité dans une autre devise que la mienne ?
+  - Why is my currency preselected?
+  - Ma devise par défaut est le dirham, je peux mettre l'euro ?
+  - Où est définie ma devise principale ?
+  - La devise par défaut s'applique à toutes mes activités ?
+- id: reglage_notifications
+  answer: Dans l'onglet Profil, section Préférences, l'option « Notifications » gère les demandes, les dépenses
+    ajoutées et les rappels du budget. Si rien n'arrive, autorise les notifications d'EquiPay dans les réglages
+    du téléphone.
+  keywords:
+  - Préférences
+  - Notifications
+  - réglages du téléphone
+  questions:
+  - Où j'active les notifications de l'app ?
+  - Comment couper les notifications d'EquiPay ?
+  - Je ne reçois aucune notification
+  - Où régler les notifications ?
+  - How do I turn off notifications?
+  - Les notifications ne marchent pas, que faire ?
+  - Comment autoriser les notifications ?
+  - Kifach nbeddel les notifications ?
+- id: accepter_depuis_notification
+  answer: Quand une notification « Nouvelle demande » arrive, tu peux accepter ou refuser la personne directement
+    depuis la notification, sans ouvrir l'app. Si la réponse n'a pas pu être envoyée, ouvre l'app pour réessayer.
+  keywords:
+  - Nouvelle demande
+  - accepter
+  - refuser
+  - notification
+  questions:
+  - Je peux accepter une demande depuis la notification ?
+  - Comment répondre à une demande sans ouvrir l'app ?
+  - Les boutons Accepter et Refuser dans la notification marchent ?
+  - Can I accept a request from the notification?
+  - La réponse depuis la notification n'a pas été envoyée
+  - Comment refuser quelqu'un depuis la notification ?
+  - Je peux valider un membre depuis l'écran verrouillé ?
+  - Accepter depuis la notif, c'est possible ?
+- id: historique_chat
+  answer: Si tu es connecté, tes conversations avec l'assistant sont enregistrées avec ton compte pour garder ton
+    historique. Sans compte, rien n'est enregistré. L'assistant se souvient aussi des derniers messages de la conversation
+    pour comprendre tes questions de suivi.
+  keywords:
+  - connecté
+  - enregistrées
+  - historique
+  - derniers messages
+  questions:
+  - Mes conversations avec l'assistant sont enregistrées ?
+  - Tu gardes l'historique de nos discussions ?
+  - Tu te souviens de ma question précédente ?
+  - Je peux te poser une question de suivi ?
+  - Is my chat history saved?
+  - Pourquoi l'app me dit de me connecter pour garder l'historique ?
+  - Tu retiens ce que je t'ai dit avant ?
+  - L'assistant a une mémoire ?
+- id: avis_reponse
+  answer: Sous chaque réponse de l'assistant, appuie sur 👍 si elle t'a aidé ou sur 👎 sinon. Ton avis sert à améliorer
+    les réponses de l'assistant.
+  keywords:
+  - 👍
+  - 👎
+  - améliorer
+  questions:
+  - Comment donner mon avis sur une réponse ?
+  - À quoi servent les pouces sous les réponses ?
+  - Comment signaler une mauvaise réponse de l'assistant ?
+  - Ta réponse était fausse, comment je le signale ?
+  - How do I rate an answer?
+  - Le pouce en bas sert à quoi ?
+  - Comment dire que ta réponse m'a aidé ?
+  - Mes avis servent à quelque chose ?

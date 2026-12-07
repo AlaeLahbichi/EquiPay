@@ -1,0 +1,187 @@
+% =====================================================================
+\chapitre{Étape 2 --- Décomposer et organiser}\label{sec:decomposition}
+% =====================================================================
+
+\subsection{Cas d'utilisation}
+
+Le chatbot sert trois acteurs : l'utilisateur anonyme, l'utilisateur connecté (qui hérite
+des cas du premier) et l'équipe support, qui reçoit ce que l'assistant ne sait pas traiter.
+La figure~\ref{fig:cas_utilisation} présente les cas d'utilisation.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+  uc/.style={ellipse, draw=lagon!80!black, fill=lagonclair!40, line width=0.7pt, minimum width=4.6cm,
+             minimum height=0.85cm, font=\scriptsize, align=center, inner sep=1pt},
+  ucx/.style={uc, draw=orange!80!black, fill=orangeclair!60},
+  as/.style={line width=0.6pt, draw=black!65},
+  dep/.style={dashed, -{Latex[length=2mm]}, draw=black!60, line width=0.6pt},
+  acteur/.style={font=\small\bfseries, align=center},
+  ]
+  % Système
+  \draw[rounded corners=6pt, draw=bleu, line width=0.9pt, fill=grisfond!50] (-3.4,-10.6) rectangle (3.4,1.3);
+  \node[font=\small\bfseries, text=bleu] at (0,0.9) {Assistant EquiPay};
+  \node[uc] (u1) at (0,0) {Poser une question d'usage};
+  \node[uc] (u2) at (0,-1.1) {Poser une question de suivi};
+  \node[uc] (u3) at (0,-2.2) {Recevoir un refus poli (hors sujet)};
+  \node[uc] (u4) at (0,-3.3) {Être renvoyé vers le support};
+  \node[uc] (u5) at (0,-4.4) {Noter une réponse (utile / pas utile)};
+  \node[ucx] (u6) at (0,-5.5) {Consulter ses soldes\\ (qui doit combien à qui)};
+  \node[ucx] (u7) at (0,-6.4) {Retrouver son historique};
+  \node[ucx] (u8) at (0,-7.35) {Lister ses voyages, voir le détail\\ d'un voyage (dépenses, membres)};
+  \node[ucx] (u9) at (0,-8.35) {Être redirigé vers la page\\ d'un voyage};
+  \node[ucx] (u10) at (0,-9.3) {Consulter son budget du mois};
+  \node[ucx] (u11) at (0,-10.1) {Ajouter une charge mensuelle};
+  % Acteurs
+  \node[acteur] (a1) at (-6.6,-1.6) {Utilisateur\\ \footnotesize (avec ou sans compte)};
+  \node[acteur] (a2) at (-6.6,-7.8) {Utilisateur\\ connecté};
+  \node[acteur] (a3) at (6.6,-3.3) {Équipe\\ support};
+  % Silhouettes des acteurs
+  \foreach \x/\y in {-6.6/-0.4, -6.6/-6.6, 6.6/-2.1} {
+    \draw[line width=0.8pt, draw=bleu] (\x,\y+0.42) circle (0.17);
+    \draw[line width=0.8pt, draw=bleu] (\x,\y+0.25) -- (\x,\y-0.15) (\x-0.25,\y+0.1) -- (\x+0.25,\y+0.1)
+      (\x,\y-0.15) -- (\x-0.2,\y-0.45) (\x,\y-0.15) -- (\x+0.2,\y-0.45);
+  }
+  \foreach \u in {u1,u2,u3,u4,u5} \draw[as] (a1.east) -- (\u.west);
+  \draw[as] (a2.east) -- (u6.west);
+  \draw[as] (a2.east) -- (u7.west);
+  \foreach \u in {u8,u9,u10,u11} \draw[as] (a2.east) -- (\u.west);
+  \draw[as] (u4.east) -- (a3.west);
+  \draw[dep] (a2.north) -- node[font=\scriptsize, left=2pt] {hérite} (a1.south);
+\end{tikzpicture}}
+\caption{Diagramme des cas d'utilisation de l'assistant (en orange : compte requis)}
+\label{fig:cas_utilisation}
+\end{figure}
+
+\subsection{Décomposition fonctionnelle}
+
+La figure~\ref{fig:decomposition} découpe l'assistant en quatre fonctions principales et
+leurs sous-fonctions.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  racine/.style={rectangle, rounded corners=5pt, draw=bleu, line width=1pt, fill=bleu!8, align=center,
+                 text width=4.2cm, inner sep=6pt, font=\small\bfseries},
+  f/.style={rectangle, rounded corners=4pt, draw=#1, line width=0.9pt, fill=#1!8, align=center,
+            text width=3.4cm, inner sep=5pt, font=\small\bfseries},
+  sf/.style={rectangle, rounded corners=3pt, draw=gristexte!70, fill=white, align=left,
+             text width=3.4cm, inner sep=4pt, font=\scriptsize},
+  l/.style={line width=0.7pt, draw=gristexte},
+  ]
+  \node[racine] (r) at (6.3,0) {Assistant EquiPay};
+  \node[f=lagon] (f1) at (0,-1.8) {Comprendre};
+  \node[f=violet] (f2) at (4.2,-1.8) {Décider};
+  \node[f=orange] (f3) at (8.4,-1.8) {Répondre};
+  \node[f=recevoir] (f4) at (12.6,-1.8) {Améliorer};
+  \foreach \x in {f1,f2,f3,f4} \draw[l] (r.south) -- ++(0,-0.4) -| (\x.north);
+  \node[sf, anchor=north] at (0,-2.5) {--- détecter une question\\ \phantom{--- }sur ses soldes\\ --- repérer une question\\ \phantom{--- }de suivi\\ --- comprendre fautes,\\ \phantom{--- }anglais, darija};
+  \node[sf, anchor=north] at (4.2,-2.5) {--- classer : hors sujet,\\ \phantom{--- }support, dans le sujet\\ --- chercher les 3\\ \phantom{--- }passages utiles\\ --- seuils de confiance};
+  \node[sf, anchor=north] at (8.4,-2.5) {--- générer depuis les\\ \phantom{--- }passages + historique\\ --- textes fixes : refus,\\ \phantom{--- }support, connexion\\ --- calcul des soldes\\ --- envoi mot par mot};
+  \node[sf, anchor=north] at (12.6,-2.5) {--- avis utile / pas utile\\ --- historique enregistré\\ --- évaluation sur test\\ --- réentraînement local};
+\end{tikzpicture}}
+\caption{Décomposition fonctionnelle de l'assistant}
+\label{fig:decomposition}
+\end{figure}
+
+\subsection{Exigences détaillées}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|C{1.1cm}|Y|L{3.6cm}|}
+\hline
+\rowcolor{entete}\textbf{Réf.} & \textbf{Exigence fonctionnelle} & \textbf{Réalisation} \\ \hline
+EF1 & Répondre aux questions d'usage à partir d'informations vérifiées. & RAG sur 271 sujets \\ \hline
+EF2 & Tenir compte des derniers échanges. & 6 derniers messages \\ \hline
+EF3 & Refuser les questions hors sujet par un texte fixe. & Routeur, seuil 0,77 \\ \hline
+EF4 & Renvoyer vers le support ce qui n'est pas documenté. & Texte fixe + adresse support \\ \hline
+EF5 & Donner les soldes exacts de l'utilisateur connecté. & Calcul depuis Supabase \\ \hline
+EF6 & Inviter à se connecter si la question porte sur ses données. & Texte fixe \\ \hline
+EF7 & Afficher la réponse au fur et à mesure. & Flux NDJSON \\ \hline
+EF8 & Recueillir un avis sur chaque réponse. & Route \code{/chat/feedback} \\ \hline
+EF9 & Garder l'historique des conversations des utilisateurs connectés. & Table Supabase \\ \hline
+EF10 & Lister les voyages en cours et détailler un voyage : membres, total, part, remboursements,
+dernières dépenses. & Calcul depuis Supabase \\ \hline
+EF11 & Ouvrir la page d'un voyage sur demande (« ouvre Marrakech », « ouvre-le »). & Action
+\code{open\_activity} \\ \hline
+EF12 & Résumer le budget du mois : revenus, dépenses, charges à payer, reste à vivre, catégories. &
+Mêmes règles que l'onglet Budget \\ \hline
+EF13 & Ajouter une charge ou un revenu qui revient chaque mois, après confirmation. & Action
+\code{add\_recurring} \\ \hline
+\end{tabularx}
+\caption{Exigences fonctionnelles}
+\label{tab:ef}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|C{1.1cm}|Y|L{3.6cm}|}
+\hline
+\rowcolor{entete}\textbf{Réf.} & \textbf{Exigence non fonctionnelle} & \textbf{Résultat mesuré} \\ \hline
+ENF1 & Temps de réponse court. & 1,5\,s en moyenne, 2,0\,s au 95\textsuperscript{e} centile \\ \hline
+ENF2 & Fiabilité : ne pas inventer de fonction. & 85,4\,\% de renvois corrects \\ \hline
+ENF3 & Confidentialité : un utilisateur ne voit que ses données. & Jeton utilisateur + RLS \\ \hline
+ENF4 & Robustesse sous charge. & File d'attente de 30\,s, code 503 \\ \hline
+ENF5 & Coût nul à l'usage. & Modèle local, 4 bits, MLX \\ \hline
+ENF6 & Maintenabilité : base modifiable sans toucher au code. & Fichiers YAML + scripts \\ \hline
+\end{tabularx}
+\caption{Exigences non fonctionnelles}
+\label{tab:enf}
+\end{table}
+
+\subsection{Données}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.6cm}|Y|C{2.4cm}|}
+\hline
+\rowcolor{entete}\textbf{Donnée} & \textbf{Contenu} & \textbf{Volume} \\ \hline
+Base de connaissances & Sujets rédigés depuis le code de l'app : réponse vérifiée,
+mots-clés, variantes de questions (fautes, anglais, darija) & 271 sujets \\ \hline
+Document de référence & Description complète de l'app, découpée en passages & \code{equipay.md} \\ \hline
+Questions support et hors sujet & Questions sans réponse connue, questions sans rapport & dans les jeux \\ \hline
+Jeu d'entraînement RAG & Question + 3 passages + historique éventuel $\rightarrow$ réponse & 4\,512 / 583 \\ \hline
+Jeu de test & Questions jamais vues à l'entraînement & 939 questions \\ \hline
+Conversations & Questions de suivi à deux tours & 20 \\ \hline
+Données utilisateur & Activités, membres, soldes, dernières dépenses, noms ; budget du mois
+(mouvements, charges fixes, plafonds, catégories). Lecture seule, jeton de l'utilisateur & Supabase \\ \hline
+Charges mensuelles & Ajoutées par l'app dans la table \code{budget\_recurring}, au nom de
+l'utilisateur, quand il confirme la proposition de l'assistant & Supabase \\ \hline
+Avis & Question, réponse, note, commentaire & \code{chat\_feedback} \\ \hline
+\end{tabularx}
+\caption{Données utilisées par l'assistant}
+\label{tab:donnees}
+\end{table}
+
+\subsection{Cas d'erreur et interactions plateforme / chatbot}
+
+L'application communique avec l'assistant par trois routes HTTP : \code{POST /chat/stream}
+(réponse mot par mot), \code{POST /chat} (réponse complète) et \code{POST /chat/feedback}
+(avis). Le tableau~\ref{tab:erreurs} décrit le comportement prévu pour chaque cas d'erreur.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{5cm}|Y|}
+\hline
+\rowcolor{entete}\textbf{Situation} & \textbf{Comportement} \\ \hline
+Modèle occupé plus de 30\,s & Code 503, « L'assistant est très sollicité. Réessaie dans un instant. » \\ \hline
+Modèle non chargé ou serveur injoignable & Message d'erreur dans la bulle, bouton « Réessayer » \\ \hline
+Supabase injoignable pour les soldes & Repli sur l'assistant général \\ \hline
+Question sur ses soldes, ses voyages ou son budget sans compte & Invitation à se connecter \\ \hline
+Voyage non reconnu dans la question & Boutons pour choisir parmi les voyages en cours ; si la
+question ne parle pas de voyage, elle passe à l'assistant général \\ \hline
+Charge mensuelle sans montant & L'assistant demande le montant, avec un exemple ; rien n'est proposé \\ \hline
+Ajout de la charge refusé par Supabase & Message d'erreur dans la carte, bouton de nouveau actif \\ \hline
+Message vide ou de plus de 1\,000 caractères & Refusé par la validation de l'API \\ \hline
+Historique de plus de 20 messages & Refusé ; l'app n'envoie que les 6 derniers \\ \hline
+Question ambiguë ou mal écrite & Recherche sémantique tolérante aux fautes ; sinon renvoi au support \\ \hline
+\end{tabularx}
+\caption{Cas d'erreur et comportements prévus}
+\label{tab:erreurs}
+\end{table}

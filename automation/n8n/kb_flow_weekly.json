@@ -1,0 +1,478 @@
+{
+  "name": "EquiPay - KB-Flow - Cycle hebdomadaire",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 0
+            }
+          ]
+        }
+      },
+      "id": "d0861a1f-6259-4cbd-984f-2c83d68d4c52",
+      "name": "Chaque lundi à minuit",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "5b0f7c2e-9a41-4e8d-b3c6-2f1d8e7a9c10",
+      "name": "Tester maintenant (clic)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kb-flow-weekly",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "0dc686fa-b777-4849-aa37-e5383d52c10f",
+      "name": "Déclenchement depuis le backend",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        520
+      ],
+      "webhookId": "d8c5f77e-72a0-4d6b-8820-4cb7f8e85280",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay KB-Flow Trigger"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://<PROJET>.supabase.co/rest/v1/chat_feedback?select=id,question,answer,created_at&rating=eq.-1&kb_flow_status=in.(pending,deferred)&order=created_at.asc&limit=200",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "ad2767e3-8151-4a90-b166-30cfc77e7ef1",
+      "name": "Collecter les avis 👎",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        470,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const feedback = $input.all().map(item => item.json);\nreturn feedback.length ? [{ json: { feedback } }] : [];"
+      },
+      "id": "47f49eef-99d3-4fcf-8be2-26ca4d421c26",
+      "name": "Préparer le lot de questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/internal/kb-flow/prepare",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({feedback: $json.feedback}) }}",
+        "options": {
+          "timeout": 3600000
+        }
+      },
+      "id": "c5bf01cb-2298-475f-a9f3-33206863637d",
+      "name": "Filtrer, regrouper et rédiger",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        950,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay KB-Flow API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $json;\nconst out = [];\nfor (const id of r.out_of_scope_ids ?? []) out.push({kind:'feedback_status', id, status:'out_of_scope', note:'Question hors sujet'});\nfor (const id of r.deferred_ids ?? []) out.push({kind:'feedback_status', id, status:'deferred', note:'Groupe de moins de 3 questions'});\nfor (const p of r.proposals ?? []) {\n  const status = p.status === 'draft' ? 'candidate' : 'needs_review';\n  for (const id of p.feedback_ids) out.push({kind:'feedback_status', id, status, batch_id:p.batch_id, note:p.proposal.reason ?? null});\n  const feedback = (p.feedback ?? []).map(f => ({id:f.id, question:f.question}));\n  out.push({kind:'proposal', batch_id:p.batch_id, feedback_ids:p.feedback_ids, feedback, proposal:p.proposal, examples:(r.classifications ?? []).filter(c => p.feedback_ids.includes(c.id))});\n}\nreturn out.map(json => ({json, pairedItem:{item:0}}));"
+      },
+      "id": "3d97dc5f-22e8-4a7d-80f1-50742bd2b1f2",
+      "name": "Séparer statuts et propositions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1190,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.kind }}",
+              "rightValue": "proposal",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a0d0a7e0-5f01-4adf-b5ab-f5fe34377551",
+      "name": "Proposition ou statut ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1420,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/chat_feedback?id=eq.{{$json.id}}",
+        "method": "PATCH",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {kb_flow_status:$json.status, kb_flow_processed_at:$now.toISO(), kb_flow_batch_id:$json.batch_id ?? null, kb_flow_note:$json.note ?? null} }}",
+        "options": {}
+      },
+      "id": "15b6b7d9-9be9-4429-a9b0-8dcab51d97bd",
+      "name": "Mettre à jour le statut de l’avis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1670,
+        460
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://<PROJET>.supabase.co/rest/v1/kb_flow_batches",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {id:$json.batch_id, feedback_ids:$json.feedback_ids, status:'pending_review', draft:{proposal:$json.proposal, feedback:$json.feedback}, review_note:null} }}",
+        "options": {}
+      },
+      "id": "5a508c94-2c84-49dd-8187-4ef77c2d5102",
+      "name": "Enregistrer le brouillon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1670,
+        180
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Séparer statuts et propositions').item.json;\nconst p = original.proposal ?? {};\nconst d = p.draft ?? {};\nconst questions = (original.feedback ?? []).slice(0, 5).map(x => `• ${x.question}`).join('\\n') || '(aucune)';\nconst answer = d.answer ?? p.reason ?? p.raw ?? 'Brouillon à corriger manuellement.';\nconst warn = p.status === 'needs_review' ? `\\n⚠️ À relire : ${p.reason ?? 'brouillon incertain'}${d.id ? '' : ' — utilise ✏️ Modifier pour écrire la réponse'}\\n` : '';\nconst message = `KB-Flow — proposition ${original.batch_id}\\n${original.feedback_ids.length} avis négatifs\\nQuestions reçues:\\n${questions}\\n${warn}\\nRéponse proposée:\\n${answer}\\n\\nMots-clés: ${(d.keywords ?? []).join(' · ') || '—'}\\n\\nValide, demande une modification ou rejette.`;\nreturn [{json:{...original, message}}];"
+      },
+      "id": "807edb1c-c0e1-40dc-86f5-8d10a46f6344",
+      "name": "Composer le message de revue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "<TELEGRAM_CHAT_ID>",
+        "text": "={{ $json.message }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Valider",
+                    "additionalFields": {
+                      "callback_data": "={{ 'kb:approve:' + $json.batch_id }}"
+                    }
+                  },
+                  {
+                    "text": "✏️ Modifier",
+                    "additionalFields": {
+                      "callback_data": "={{ 'kb:edit:' + $json.batch_id }}"
+                    }
+                  },
+                  {
+                    "text": "❌ Rejeter",
+                    "additionalFields": {
+                      "callback_data": "={{ 'kb:reject:' + $json.batch_id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "241c24fa-3cb4-4052-82d0-2cf565e13a6d",
+      "name": "Envoyer à Telegram pour validation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2130,
+        180
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "EquiPay KB-Flow Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/kb_flow_batches?id=eq.{{$('Composer le message de revue').item.json.batch_id}}",
+        "method": "PATCH",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {telegram_message_id:$json.message_id ?? $json.result?.message_id} }}",
+        "options": {}
+      },
+      "id": "3d336552-27f7-4578-bf6b-c7ecac70e5d1",
+      "name": "Lier le message Telegram au lot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2370,
+        180
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Tester maintenant (clic)": {
+      "main": [
+        [
+          {
+            "node": "Collecter les avis 👎",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chaque lundi à minuit": {
+      "main": [
+        [
+          {
+            "node": "Collecter les avis 👎",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Déclenchement depuis le backend": {
+      "main": [
+        [
+          {
+            "node": "Collecter les avis 👎",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collecter les avis 👎": {
+      "main": [
+        [
+          {
+            "node": "Préparer le lot de questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer le lot de questions": {
+      "main": [
+        [
+          {
+            "node": "Filtrer, regrouper et rédiger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrer, regrouper et rédiger": {
+      "main": [
+        [
+          {
+            "node": "Séparer statuts et propositions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Séparer statuts et propositions": {
+      "main": [
+        [
+          {
+            "node": "Proposition ou statut ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proposition ou statut ?": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer le brouillon",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mettre à jour le statut de l’avis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer le brouillon": {
+      "main": [
+        [
+          {
+            "node": "Composer le message de revue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Composer le message de revue": {
+      "main": [
+        [
+          {
+            "node": "Envoyer à Telegram pour validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer à Telegram pour validation": {
+      "main": [
+        [
+          {
+            "node": "Lier le message Telegram au lot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Casablanca",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true
+  },
+  "versionId": "6a5a8c12-91b5-4f83-b3dc-2a9c6247d012",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

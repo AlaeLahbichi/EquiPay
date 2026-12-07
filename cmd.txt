@@ -1,6 +1,7 @@
 cd ~/Desktop/EMSI_5/Projets/Generation_Textuelle_Mardi
 
-./start.sh            
-./start.sh serveurs   
-./stop.sh  
-
+./start.sh            # tout : MLflow, API + modèles, n8n (+ ngrok), app réinstallée sur le téléphone USB
+./start.sh serveurs   # serveurs + n8n seulement
+./start.sh app        # réinstaller seulement l'app sur le téléphone
+./start.sh kbflow     # lancer KB-Flow tout de suite
+./stop.sh             # tout arrêter

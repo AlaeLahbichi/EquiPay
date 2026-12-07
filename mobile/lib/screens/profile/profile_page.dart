@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/i18n.dart';
 import '../../services/notification_service.dart';
 
+import '../../models/activity.dart';
 import '../../models/plan.dart';
 import '../../models/user_profile.dart';
 import '../../services/account_service.dart';
@@ -14,6 +15,7 @@ import '../../services/receipt_scanner.dart';
 import '../../services/settings_controller.dart';
 import '../../widgets/photo_viewer.dart';
 import '../../widgets/user_avatar.dart';
+import '../activity/activity_detail_page.dart';
 import '../plans/plans_page.dart';
 import '../support/support_chat_page.dart';
 import 'about_page.dart';
@@ -31,7 +33,11 @@ class ProfilePage extends StatelessWidget {
     required this.activities,
     required this.expenses,
     required this.receipts,
+    this.onOpenBudget,
   });
+
+  /// Affiche l'onglet Budget (demandé depuis l'assistant).
+  final VoidCallback? onOpenBudget;
 
   final AuthService auth;
   final SettingsController settings;
@@ -56,9 +62,46 @@ class ProfilePage extends StatelessWidget {
   void _openSupport(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SupportChatPage(assistant: assistant, user: auth.user.value),
+        builder: (_) => SupportChatPage(
+          assistant: assistant,
+          user: auth.user.value,
+          onOpenActivity: _openActivity,
+          onOpenBudget: onOpenBudget == null ? null : (_) => onOpenBudget!(),
+        ),
       ),
     );
+  }
+
+  /// Page d'un voyage ouverte par l'assistant (voyages en cours puis archivés).
+  Future<void> _openActivity(BuildContext context, String id) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    Activity? found;
+    try {
+      for (final archived in [false, true]) {
+        found = (await activities.myActivities(archived: archived)).where((a) => a.id == id).firstOrNull;
+        if (found != null) break;
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
+      return;
+    }
+    if (found == null) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('Cette activité est introuvable.'))));
+      return;
+    }
+    final message = await navigator.push<String>(
+      MaterialPageRoute(
+        builder: (_) => ActivityDetailPage(
+          activity: found!,
+          repository: activities,
+          expenses: expenses,
+          receipts: receipts,
+          currentUserId: auth.user.value?.id,
+        ),
+      ),
+    );
+    if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -401,13 +444,44 @@ class _NotificationsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: settings,
-      builder: (context, _) => SwitchListTile(
-        contentPadding: const EdgeInsets.fromLTRB(20, 4, 16, 4),
-        title: Text('Notifications'.tr, style: const TextStyle(fontSize: 17)),
-        subtitle: Text('Demandes, dépenses ajoutées, rappels du budget'.tr),
-        value: settings.notifications,
-        onChanged: (on) => _toggle(context, on),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SwitchListTile(
+            contentPadding: const EdgeInsets.fromLTRB(20, 4, 16, 4),
+            title: Text('Notifications'.tr, style: const TextStyle(fontSize: 17)),
+            subtitle: Text('Demandes, dépenses ajoutées, rappels du budget'.tr),
+            value: settings.notifications,
+            onChanged: (on) => _toggle(context, on),
+          ),
+          if (settings.notifications)
+            ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(20, 0, 16, 4),
+              leading: const Icon(Icons.notifications_active_outlined),
+              title: Text('Tester les notifications'.tr),
+              subtitle: Text('Affiche tout de suite une notification sur ce téléphone'.tr),
+              onTap: () => _test(context),
+            ),
+        ],
       ),
+    );
+  }
+
+  /// Notification de test : vérifie l'autorisation du téléphone, puis en affiche une.
+  Future<void> _test(BuildContext context) async {
+    final granted = await NotificationService.instance.requestPermission();
+    if (!granted) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Autorise les notifications d\'EquiPay dans les réglages du téléphone.'.tr)),
+        );
+      }
+      return;
+    }
+    await NotificationService.instance.show(
+      'EquiPay',
+      'Les notifications fonctionnent sur ce téléphone 🎉'.tr,
+      payload: 'profile',
     );
   }
 }

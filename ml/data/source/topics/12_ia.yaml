@@ -1,0 +1,153 @@
+# Fonctions d'IA pour ajouter une dépense : scanner un reçu, décrire la dépense en une phrase.
+# Vérifié dans mobile/lib/screens/expenses/ (receipt_scan_page, describe_expense_page, add_expense_sheet)
+# et backend/app/receipts.py, describe.py.
+category: ia
+topics:
+- id: scanner_recu
+  answer: 'Dans une activité, appuie sur « Ajouter une dépense » puis « Scanner un reçu » : photographie le ticket
+    ou importe-le depuis ta galerie. L''assistant repère le total, la date, l''enseigne et les articles, puis remplit
+    la dépense. Tu vérifies avant de l''ajouter.'
+  keywords:
+  - Scanner un reçu
+  - total
+  - date
+  - enseigne
+  - vérifies
+  questions:
+  - Peut-on scanner automatiquement les tickets de caisse ?
+  - Comment scanner un ticket ?
+  - Comment ajouter une dépense avec la photo du reçu ?
+  - L'app peut lire un ticket de caisse ?
+  - Comment utiliser le scanner de reçus ?
+  - Can I scan a receipt?
+  - Kifach nscanni l'ticket ?
+  - Je peux prendre en photo l'addition pour l'ajouter ?
+  - Comment importer un reçu depuis ma galerie ?
+- id: scanner_verifier
+  answer: Après le scan, chaque champ indique s'il a été « Lu sur le ticket » ou s'il est à compléter. Vérifie le
+    montant, la date et la devise, choisis qui a payé et les participants, puis appuie sur « Ajouter la dépense
+    ». La photo du ticket est jointe à la dépense.
+  keywords:
+  - Lu sur le ticket
+  - à compléter
+  - Ajouter la dépense
+  - photo
+  questions:
+  - Que faire après avoir scanné un ticket ?
+  - Le scanner remplit quels champs ?
+  - Je dois vérifier ce que le scanner a lu ?
+  - Pourquoi un champ est marqué à compléter après le scan ?
+  - Le ticket scanné est gardé dans la dépense ?
+  - What should I check after scanning?
+  - Le scanner choisit qui a payé ?
+  - Le montant scanné ne correspond pas au total, que faire ?
+- id: scanner_echec
+  answer: Si le ticket n'a pas pu être lu, réessaie avec une photo plus nette, bien éclairée et entière. Si rien
+    n'est trouvé, vérifie que c'est bien un ticket de caisse. Tu peux aussi appuyer sur « Saisir à la main avec
+    cette photo ».
+  keywords:
+  - photo plus nette
+  - ticket de caisse
+  - Saisir à la main avec cette photo
+  questions:
+  - Le scanner n'arrive pas à lire mon ticket
+  - Pourquoi le ticket n'a pas pu être lu ?
+  - Le scan ne trouve rien sur ma photo
+  - Le scanner se trompe sur le montant
+  - Comment avoir un meilleur scan ?
+  - The receipt scanner doesn't work
+  - Aucune information trouvée sur cette photo, pourquoi ?
+  - Le scanner est indisponible, que faire ?
+- id: decrire_depense
+  answer: 'Dans une activité, appuie sur « Ajouter une dépense » puis « Décrire la dépense » : écris une phrase
+    comme à un ami, par exemple « 60 € de resto avec Sara, j''ai payé hier ». L''assistant remplit le montant, la
+    date, le payeur, les participants et la répartition, puis tu vérifies avant d''ajouter.'
+  keywords:
+  - Décrire la dépense
+  - phrase
+  - montant
+  - payeur
+  - répartition
+  questions:
+  - Comment ajouter une dépense en écrivant une phrase ?
+  - C'est quoi « Décrire la dépense » ?
+  - Je peux dicter une dépense à l'assistant ?
+  - Comment ajouter une dépense sans remplir le formulaire ?
+  - L'IA peut créer la dépense à partir d'un texte ?
+  - How do I describe an expense in a sentence?
+  - Kifach nzid dépense b jomla ?
+  - Comment écrire « taxi 20 € » pour l'ajouter ?
+  - Je peux raconter la dépense au lieu de la saisir ?
+- id: decrire_exemples
+  answer: 'Tu peux écrire par exemple : « Resto avec Sara, j''ai payé 60 € hier, 60/40 », « Courses 45 € pour tout
+    le monde sauf Omar » ou « Sara a payé le taxi 20 € pour nous deux ». Indique quoi, combien, qui a payé, pour
+    qui et comment partager.'
+  keywords:
+  - Resto avec Sara
+  - sauf
+  - taxi
+  - qui a payé
+  questions:
+  - Quelles phrases je peux écrire pour décrire une dépense ?
+  - Donne-moi un exemple de phrase pour décrire une dépense
+  - Comment dire qu'un ami a payé dans la phrase ?
+  - Comment exclure quelqu'un dans la phrase ?
+  - Je peux préciser une répartition 60/40 dans la phrase ?
+  - Example of a sentence to describe an expense?
+  - Comment écrire une dépense partagée sauf une personne ?
+  - Qu'est-ce que je dois mettre dans la phrase ?
+- id: decrire_regles
+  answer: 'Une phrase décrit une seule dépense. Ce qui manque est complété par défaut : la date d''aujourd''hui,
+    toi comme payeur, tout le monde comme participants en parts égales et la devise de l''activité. Si tu donnes
+    des montants par personne, ils sont convertis en pourcentages. Le montant est obligatoire.'
+  keywords:
+  - une seule dépense
+  - aujourd'hui
+  - payeur
+  - parts égales
+  - pourcentages
+  questions:
+  - Je peux décrire plusieurs dépenses dans une phrase ?
+  - Si je ne dis pas qui a payé, ça met qui ?
+  - Que se passe-t-il si j'oublie la date dans la phrase ?
+  - Si je ne précise pas les participants ?
+  - Je peux donner des montants par personne dans la phrase ?
+  - What if I don't mention the date?
+  - Pourquoi l'app me dit « Ça ne ressemble pas à une dépense » ?
+  - L'assistant n'a pas compris ma phrase, que faire ?
+- id: ia_connexion_quota
+  answer: 'Le scan de tickets et « Décrire la dépense » demandent d''être connecté et comptent dans le quota mensuel
+    de ton offre : 5 scans et 10 phrases par mois en Gratuit, 30 et 60 en Plus, 100 et 200 en Pro, illimité en Premium.'
+  keywords:
+  - connecté
+  - quota
+  - 5 scans
+  - 10 phrases
+  - Premium
+  questions:
+  - Combien de tickets je peux scanner par mois ?
+  - Le scanner de reçus est gratuit ?
+  - Pourquoi je dois me connecter pour scanner un reçu ?
+  - Combien de dépenses je peux décrire par mois ?
+  - Il y a une limite pour décrire les dépenses ?
+  - Is receipt scanning limited?
+  - Ch7al mn ticket n9der nscanni ?
+  - Je n'ai plus de scans, que faire ?
+- id: ia_modeles_app
+  answer: 'Les fonctions d''IA d''EquiPay utilisent des modèles open source affinés pour l''app : Qwen3-VL lit les
+    tickets de caisse, et Qwen3-4B comprend les phrases des dépenses et rédige le programme du trajet. Ils tournent
+    sur le serveur d''EquiPay.'
+  keywords:
+  - Qwen3-VL
+  - Qwen3-4B
+  - tickets
+  - serveur
+  questions:
+  - Quelle IA lit les tickets de caisse ?
+  - Comment marche le scanner de reçus techniquement ?
+  - Quel modèle comprend les phrases des dépenses ?
+  - EquiPay utilise ChatGPT ?
+  - Les fonctions IA utilisent quel modèle ?
+  - Which AI model reads receipts?
+  - L'IA tourne sur mon téléphone ?
+  - Mes tickets sont envoyés où pour être lus ?

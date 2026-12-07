@@ -1,0 +1,320 @@
+# Gestion des activités et des dépenses ajoutée depuis la v1 de la base : archiver, quitter,
+# supprimer, photos de l'activité, Résumé, graphique, Insights, dépenses hors ligne, taux de change.
+# Vérifié dans mobile/lib/screens/activity/, screens/expenses/, screens/home/ et les migrations.
+category: gestion
+topics:
+- id: archiver_activite
+  answer: 'Ouvre le menu ⋮ de l''activité et appuie sur « Archiver », ou sélectionne plusieurs activités sur l''accueil.
+    L''activité est rangée dans Profil > Activités archivées, pour toi seulement : les autres participants la voient
+    toujours. Elle ne compte plus dans tes activités en cours.'
+  keywords:
+  - Archiver
+  - Activités archivées
+  - pour toi seulement
+  - activités en cours
+  questions:
+  - Comment archiver une activité terminée ?
+  - Comment ranger un voyage fini ?
+  - Je veux cacher une activité terminée de l'accueil
+  - Archiver une activité la supprime pour les autres ?
+  - À quoi sert l'archivage ?
+  - How do I archive an activity?
+  - Kifach n archivi safar sala ?
+  - Comment libérer une place d'activité en cours ?
+  - Archiver ou supprimer une activité, quelle différence ?
+- id: activites_archivees
+  answer: Tes activités archivées sont dans l'onglet Profil, « Activités archivées ». Ouvre-en une et choisis «
+    Désarchiver » pour la remettre dans tes activités sur l'accueil.
+  keywords:
+  - Profil
+  - Activités archivées
+  - Désarchiver
+  questions:
+  - Où sont mes activités archivées ?
+  - Comment retrouver une activité archivée ?
+  - Comment désarchiver un voyage ?
+  - Je ne trouve plus mon activité, elle est archivée ?
+  - Comment remettre une activité sur l'accueil ?
+  - Where are my archived activities?
+  - Fin kaynin les activités archivées ?
+  - J'ai archivé par erreur, comment annuler ?
+- id: quitter_activite
+  answer: 'Ouvre le menu ⋮ de l''activité et choisis « Quitter l''activité ». Tu ne la verras plus et les autres
+    la gardent. C''est impossible si tu as des dépenses dedans : archive-la plutôt. Le créateur ne peut pas quitter
+    son activité, il peut la supprimer.'
+  keywords:
+  - Quitter l'activité
+  - dépenses
+  - archive
+  - créateur
+  questions:
+  - Comment quitter une activité ?
+  - Je veux sortir d'un voyage
+  - Comment je quitte un groupe ?
+  - Comment ne plus faire partie d'une activité ?
+  - Pourquoi je ne peux pas quitter l'activité ?
+  - How do I leave an activity?
+  - Kifach nkhrej mn l'activité ?
+  - Tu as des dépenses dans cette activité, tu ne peux pas la quitter, pourquoi ?
+- id: supprimer_activite
+  answer: 'Seul le créateur peut supprimer une activité : menu ⋮ puis « Supprimer » et confirme. L''activité, ses
+    dépenses et ses photos sont supprimées pour tous les participants. Cette action est irréversible : une activité
+    supprimée ne peut pas être récupérée.'
+  keywords:
+  - créateur
+  - Supprimer
+  - tous les participants
+  - irréversible
+  questions:
+  - Comment supprimer une activité ?
+  - Comment effacer un voyage terminé ?
+  - On peut récupérer une activité supprimée ?
+  - Qui peut supprimer une activité ?
+  - Supprimer une activité efface les dépenses ?
+  - How do I delete an activity?
+  - Kifach nmse7 l'activité ?
+  - J'ai supprimé mon activité par erreur, je peux la retrouver ?
+- id: selection_multiple
+  answer: 'Sur l''accueil, appuie sur « Sélectionner » (ou reste appuyé sur une activité), coche plusieurs activités
+    puis choisis l''action : archiver, désarchiver, supprimer celles que tu as créées ou quitter les autres.'
+  keywords:
+  - Sélectionner
+  - plusieurs activités
+  - archiver
+  - supprimer
+  questions:
+  - Comment archiver plusieurs activités à la fois ?
+  - Je peux supprimer plusieurs voyages en même temps ?
+  - Comment sélectionner plusieurs activités ?
+  - Il y a une sélection multiple sur l'accueil ?
+  - How do I select several activities?
+  - Comment faire le ménage dans mes activités ?
+  - Tout sélectionner, ça sert à quoi ?
+  - Comment quitter plusieurs groupes d'un coup ?
+- id: photos_activite
+  answer: Chaque activité a une section « Photos » pour partager les photos du voyage, les devis ou les souvenirs.
+    Tous les participants, spectateurs compris, peuvent en ajouter (plusieurs depuis la galerie) et en supprimer
+    pour tout le groupe.
+  keywords:
+  - Photos
+  - spectateurs compris
+  - galerie
+  - supprimer
+  questions:
+  - Je peux ajouter des photos de groupe au voyage ?
+  - Comment partager les photos du voyage ?
+  - Comment stocker les documents du voyage dans l'app ?
+  - Qui peut ajouter des photos à l'activité ?
+  - Comment ajouter plusieurs photos d'un coup ?
+  - Can we share trip photos?
+  - Un spectateur peut ajouter des photos ?
+  - Comment supprimer une photo de l'activité ?
+- id: resume_activite
+  answer: 'Dans le menu ⋮ de l''activité, ouvre « Résumé » : il montre le total, la situation de chacun et les remboursements
+    à faire. Appuie sur « Copier le résumé » pour le coller dans un message à tes amis.'
+  keywords:
+  - Résumé
+  - remboursements
+  - Copier le résumé
+  questions:
+  - Comment envoyer le récap du voyage à mes amis ?
+  - Comment envoyer une capture du solde à mes amis depuis l'app ?
+  - Comment partager qui doit combien sur WhatsApp ?
+  - C'est quoi le Résumé d'une activité ?
+  - Comment copier le résumé des comptes ?
+  - How do I share the summary?
+  - Kifach nsift l'résumé l'sohabi ?
+  - Comment imprimer le récapitulatif du voyage ?
+- id: remboursements_minimum
+  answer: 'Le Résumé et les Insights indiquent qui doit donner combien à qui pour remettre tous les soldes à zéro,
+    avec le moins de virements possible. Par exemple : « 2 virements suffisent ».'
+  keywords:
+  - Résumé
+  - Insights
+  - moins de virements
+  - soldes à zéro
+  questions:
+  - Comment savoir qui doit rembourser qui exactement ?
+  - L'app calcule les remboursements à faire ?
+  - Comment équilibrer les comptes à la fin du voyage ?
+  - Combien de virements faut-il pour solder ?
+  - Qui donne à qui pour tout équilibrer ?
+  - Who should pay whom?
+  - Chkoun khass y3ti l'chkoun ?
+  - Que veut dire « Pour équilibrer les comptes » ?
+- id: graphique_depenses
+  answer: Le « Graphique des dépenses » (menu ⋮ de l'activité) compare pour chaque participant ce qu'il a payé et
+    sa part, et affiche les soldes. Il est disponible à partir de l'offre Plus.
+  keywords:
+  - Graphique des dépenses
+  - payé
+  - part
+  - offre Plus
+  questions:
+  - Comment voir le graphique des dépenses ?
+  - Il y a un graphique par participant ?
+  - Comment comparer ce que chacun a payé ?
+  - Où est le graphique de l'activité ?
+  - Can I see a chart of expenses?
+  - Le graphique montre quoi ?
+  - Comment visualiser qui a le plus payé ?
+  - Le graphique est dans quelle offre ?
+- id: insights
+  answer: Les « Insights » d'une activité (offre Plus) donnent le total, la moyenne par dépense et par jour, le
+    jour le plus dépensier, ta situation (payé, part, ce qu'on te doit), les remboursements, la plus grosse dépense,
+    le plus gros payeur, les devises et les dépenses par mois et par jour de la semaine.
+  keywords:
+  - Insights
+  - moyenne
+  - jour le plus dépensier
+  - plus gros payeur
+  questions:
+  - C'est quoi les Insights ?
+  - Quelles statistiques donne l'activité ?
+  - Comment voir la moyenne des dépenses par jour ?
+  - Qui a le plus payé dans le voyage ?
+  - Comment voir la plus grosse dépense ?
+  - What are activity insights?
+  - Comment connaître le jour où on a le plus dépensé ?
+  - Les Insights montrent quoi exactement ?
+- id: trier_membres
+  answer: 'Dans la liste des membres d''une activité, tu peux trier les participants : « Par défaut », « A → Z »,
+    « Solde ↑ » ou « Solde ↓ », par exemple pour voir d''abord ceux qui doivent le plus.'
+  keywords:
+  - Par défaut
+  - A → Z
+  - Solde
+  questions:
+  - Comment trier les membres de l'activité ?
+  - Je peux classer les participants par solde ?
+  - Comment voir d'abord ceux qui doivent le plus ?
+  - Trier les membres par ordre alphabétique ?
+  - How do I sort members?
+  - Comment ranger la liste des membres ?
+  - Il y a un tri par solde ?
+  - Comment afficher les membres de A à Z ?
+- id: trois_facons_depense
+  answer: '« Ajouter une dépense » propose 3 façons : « Saisie manuelle » (montant, payeur et répartition), « Scanner
+    un reçu » (l''assistant lit le ticket) et « Décrire la dépense » (tu écris une phrase, l''assistant remplit
+    le formulaire). Tu vérifies toujours avant d''ajouter.'
+  keywords:
+  - Saisie manuelle
+  - Scanner un reçu
+  - Décrire la dépense
+  questions:
+  - Quelles sont les façons d'ajouter une dépense ?
+  - Le bouton « Ajouter une dépense » propose quoi ?
+  - Comment ajouter une dépense le plus vite possible ?
+  - Il y a plusieurs méthodes pour ajouter une dépense ?
+  - What are the ways to add an expense?
+  - Saisie manuelle ou scan, c'est quoi la différence ?
+  - Chhal mn tari9a bach nzid dépense ?
+  - Je dois toujours remplir le formulaire à la main ?
+- id: depense_hors_ligne
+  answer: 'Oui : sans internet, tu peux ajouter une dépense. Elle est gardée sur le téléphone avec la mention «
+    En attente d''envoi » et envoyée automatiquement au retour du réseau. Ajoute la photo du reçu ensuite, une fois
+    connecté.'
+  keywords:
+  - sans internet
+  - En attente d'envoi
+  - retour du réseau
+  - photo
+  questions:
+  - Je peux ajouter une dépense sans internet ?
+  - L'app marche hors ligne pour les dépenses ?
+  - Que devient une dépense ajoutée sans réseau ?
+  - C'est quoi « En attente d'envoi » ?
+  - Mes dépenses hors ligne sont perdues ?
+  - Can I add expenses offline?
+  - Bla internet n9der nzid dépense ?
+  - Pourquoi ma dépense a été refusée par le serveur après le retour du réseau ?
+- id: taux_automatique
+  answer: Quand une dépense est dans une autre devise que l'activité, EquiPay cherche automatiquement le taux de
+    change du jour de la dépense. S'il est indisponible (par exemple hors ligne), tu peux saisir le taux à la main.
+    Le montant converti est utilisé dans les totaux et les soldes.
+  keywords:
+  - automatiquement
+  - taux de change
+  - à la main
+  - totaux
+  questions:
+  - Les taux de change sont mis à jour automatiquement ?
+  - Les taux de change sont mis à jour à quelle fréquence ?
+  - D'où viennent les taux de change ?
+  - Je dois saisir le taux de change moi-même ?
+  - Taux de change indisponible, que faire ?
+  - Are exchange rates automatic?
+  - Comment changer le taux de change d'une dépense ?
+  - Le taux utilisé est celui de quel jour ?
+- id: supprimer_depense
+  answer: Ouvre la dépense, puis appuie sur « Supprimer la dépense » et confirme. Seul son créateur peut le faire.
+    Les soldes de tous les membres sont recalculés, et la suppression est définitive.
+  keywords:
+  - Supprimer la dépense
+  - créateur
+  - recalculés
+  - définitive
+  questions:
+  - Comment supprimer une dépense ?
+  - Comment effacer une dépense ajoutée par erreur ?
+  - Comment récupérer une dépense supprimée ?
+  - Qui peut supprimer une dépense ?
+  - Supprimer une dépense change les soldes ?
+  - How do I delete an expense?
+  - Kifach nmse7 dépense ?
+  - J'ai ajouté une dépense en double, je fais quoi ?
+- id: detail_depense
+  answer: 'Touche une dépense pour voir son détail : montant (et sa conversion si autre devise), date, qui l''a
+    payée, qui l''a ajoutée, la répartition entre les participants, la description, le lieu et la photo du reçu.'
+  keywords:
+  - montant
+  - date
+  - payée
+  - ajoutée
+  - répartition
+  - photo
+  questions:
+  - Comment voir le détail d'une dépense ?
+  - Où je vois qui a ajouté une dépense ?
+  - Comment voir la répartition d'une dépense ?
+  - Comment voir la photo du reçu d'une dépense ?
+  - What does the expense detail show?
+  - Comment savoir qui a payé cette dépense ?
+  - Le détail d'une dépense affiche quoi ?
+  - Comment voir la conversion d'une dépense en devise étrangère ?
+- id: lieu_depense
+  answer: Dans le formulaire de la dépense, ouvre « Plus de détails » pour ajouter une description et le lieu (pays
+    et ville). Ces informations sont optionnelles.
+  keywords:
+  - Plus de détails
+  - description
+  - pays
+  - ville
+  - optionnelles
+  questions:
+  - Comment ajouter le lieu d'une dépense ?
+  - Je peux mettre une description à une dépense ?
+  - Comment préciser la ville d'une dépense ?
+  - Où mettre des notes sur une dépense ?
+  - Can I add a location to an expense?
+  - Le pays de la dépense est obligatoire ?
+  - Comment noter où on a payé ?
+  - Plus de détails dans le formulaire, ça sert à quoi ?
+- id: repartition_formulaire
+  answer: 'Dans le formulaire, choisis les participants puis la répartition : « Parts égales » ou des pourcentages.
+    Le total doit faire 100 % : l''app indique s''il manque ou s''il y a trop de pourcentage. Pour des montants
+    fixes par personne, utilise « Décrire la dépense », qui les convertit en pourcentages.'
+  keywords:
+  - Parts égales
+  - pourcentages
+  - 100 %
+  - montants
+  questions:
+  - Je peux partager une dépense en montants fixes au lieu de pourcentages ?
+  - Comment répartir une dépense de façon inégale ?
+  - Pourquoi l'app dit qu'il manque des pourcentages ?
+  - Comment faire des parts égales automatiquement ?
+  - Total 110 %, comment corriger ?
+  - How do I split an expense unevenly?
+  - Comment mettre 70 % pour moi et 30 % pour Sara ?
+  - Je veux retirer quelqu'un du partage d'une dépense

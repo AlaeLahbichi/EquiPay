@@ -1,0 +1,236 @@
+# Programme des voyages et sorties : choses à faire, votes, calendrier, carte, trajet organisé par l'IA.
+# Vérifié dans mobile/lib/screens/activity/trip_plan_page.dart, trip_route_page.dart
+# et supabase/migrations/20261013000000_trip_program.sql.
+category: programme
+topics:
+- id: programme_voyage
+  answer: 'Dans une activité Voyage ou Sortie, la carte « Programme » regroupe les activités à faire pendant le
+    séjour : visites, restaurants, sorties. Le groupe peut les voter, les voir en liste, dans un calendrier ou sur
+    une carte, et organiser le trajet avec l''IA.'
+  keywords:
+  - Programme
+  - Voyage
+  - Sortie
+  - voter
+  - carte
+  questions:
+  - C'est quoi le programme d'une activité ?
+  - À quoi sert le Programme dans un voyage ?
+  - Je peux préparer le planning du voyage dans EquiPay ?
+  - Comment organiser les visites du voyage avec mes amis ?
+  - Il y a une to-do list pour le voyage ?
+  - Comment planifier les sorties du séjour ?
+  - What is the trip program?
+  - Kifach nnadmo l'programme dyal safar ?
+  - On peut faire un itinéraire de voyage dans l'app ?
+  - Où je prépare les activités à faire pendant le voyage ?
+- id: programme_types
+  answer: Le programme existe seulement pour les activités de type Voyage et Sortie. Les activités Quotidien et
+    Crédit servent aux dépenses courantes et aux prêts, elles n'ont pas de programme.
+  keywords:
+  - Voyage
+  - Sortie
+  - Quotidien
+  - Crédit
+  questions:
+  - Pourquoi je ne vois pas le Programme dans mon activité ?
+  - Le programme marche pour une activité Quotidien ?
+  - Il y a un programme pour une activité Crédit ?
+  - Quelles activités ont un programme ?
+  - Ma coloc n'a pas de programme, c'est normal ?
+  - Which activities have a program?
+  - Pourquoi la carte Programme n'apparaît pas ?
+  - Le programme est réservé aux voyages ?
+- id: ajouter_programme
+  answer: 'Ouvre le Programme de l''activité et appuie sur « Ajouter » : donne un nom (par exemple « Visite du Jardin
+    Majorelle »), et si tu veux un lieu, une adresse, un jour et une heure prévus. Le lieu et l''adresse servent
+    à placer l''élément sur la carte.'
+  keywords:
+  - Ajouter
+  - nom
+  - lieu
+  - adresse
+  - carte
+  questions:
+  - Comment ajouter une visite au programme ?
+  - Comment ajouter un élément au programme ?
+  - Comment proposer une sortie pour le voyage ?
+  - Comment noter un restaurant à tester pendant le séjour ?
+  - Comment mettre une date et une heure à une visite ?
+  - How do I add something to the program?
+  - Kifach nzid blasa l'programme ?
+  - Comment ajouter un lieu à visiter ?
+  - Je veux proposer le musée à mes amis, comment faire ?
+- id: voter_programme
+  answer: Sous chaque élément du programme, appuie sur « Pour » ou « Contre » pour donner ton avis. Les votes de
+    chacun sont visibles, et tu peux trier le programme par « Les plus votées » pour voir ce que le groupe préfère.
+  keywords:
+  - Pour
+  - Contre
+  - Les plus votées
+  questions:
+  - Comment voter pour une visite ?
+  - Comment donner mon avis sur une sortie proposée ?
+  - À quoi servent les votes du programme ?
+  - Comment voir les activités les plus votées ?
+  - Je peux voter contre une proposition ?
+  - How does voting work in the program?
+  - Comment on décide ensemble quoi visiter ?
+  - Kifach nvoti 3la chi blasa ?
+- id: qui_peut_programme
+  answer: Tous les participants voient le programme, spectateurs compris. Le créateur et les membres peuvent ajouter
+    des éléments et voter. Un élément ne peut être modifié, supprimé ou coché que par son auteur ou par le créateur
+    de l'activité.
+  keywords:
+  - spectateurs
+  - membres
+  - voter
+  - auteur
+  - créateur
+  questions:
+  - Qui peut ajouter au programme ?
+  - Un spectateur peut voter dans le programme ?
+  - Pourquoi je ne peux pas modifier cet élément du programme ?
+  - Qui peut supprimer une visite du programme ?
+  - Les spectateurs voient le programme ?
+  - Who can edit the program?
+  - Je peux modifier une visite ajoutée par un ami ?
+  - Pourquoi je ne peux pas cocher cette activité ?
+- id: vues_programme
+  answer: 'Le programme s''affiche de trois façons : « Liste » (triée par date ou par votes), « Calendrier » (jour
+    par jour, avec les éléments sans date à part) et « Carte » (les lieux trouvés, que tu peux filtrer par jour).'
+  keywords:
+  - Liste
+  - Calendrier
+  - Carte
+  questions:
+  - Comment voir le programme jour par jour ?
+  - Il y a un calendrier du voyage ?
+  - Comment voir le programme sur une carte ?
+  - Comment trier le programme par date ?
+  - Quelles vues existent pour le programme ?
+  - How can I see the program on a calendar?
+  - Comment afficher les visites d'un seul jour sur la carte ?
+  - Où sont les éléments sans date ?
+- id: carte_programme
+  answer: 'Quand tu indiques un lieu ou une adresse, EquiPay le cherche sur OpenStreetMap et le place sur la carte
+    du programme. Si le lieu est introuvable, l''élément est enregistré mais n''apparaît pas sur la carte : précise
+    l''adresse pour corriger.'
+  keywords:
+  - OpenStreetMap
+  - carte
+  - introuvable
+  - adresse
+  questions:
+  - Pourquoi ma visite n'apparaît pas sur la carte ?
+  - Comment placer un lieu sur la carte ?
+  - Le message « Lieu introuvable » veut dire quoi ?
+  - D'où vient la carte du programme ?
+  - Comment corriger un lieu mal placé ?
+  - Why is my place not on the map?
+  - La carte utilise Google Maps ?
+  - Un élément sans lieu trouvé n'est pas affiché, que faire ?
+- id: organiser_trajet
+  answer: 'Dans le Programme, appuie sur « Organiser le trajet » : choisis le déplacement (à pied, à vélo ou en
+    voiture), le nombre de visites par jour et une consigne si tu veux. L''IA cherche l''ordre de visite qui fait
+    perdre le moins de temps, jour par jour, en gardant les heures fixées par le groupe.'
+  keywords:
+  - Organiser le trajet
+  - à pied
+  - voiture
+  - visites par jour
+  - IA
+  questions:
+  - Comment organiser le trajet du voyage ?
+  - L'IA peut planifier l'ordre des visites ?
+  - Comment trouver le meilleur ordre pour visiter ?
+  - À quoi sert le bouton « Organiser le trajet » ?
+  - Comment optimiser les déplacements du séjour ?
+  - How does the trip organizer work?
+  - Kifach n9ad l'itinéraire b l'IA ?
+  - Comment avoir un itinéraire jour par jour ?
+  - Je peux demander à l'IA de faire notre planning ?
+- id: resultat_trajet
+  answer: L'IA propose un trajet jour par jour avec le temps de déplacement, le temps gagné par rapport à votre
+    ordre et « Le mot de l'IA », un petit texte qui résume le programme. Les éléments avec plus de contre que de
+    pour sont mis de côté.
+  keywords:
+  - jour par jour
+  - temps gagné
+  - Le mot de l'IA
+  - mis de côté
+  questions:
+  - Que propose l'organisation du trajet ?
+  - C'est quoi « Le mot de l'IA » ?
+  - Pourquoi une visite a été mise de côté ?
+  - Le trajet proposé affiche quoi ?
+  - Comment savoir combien de temps on gagne ?
+  - What does the proposed route show?
+  - Pourquoi l'IA dit que notre ordre est déjà le meilleur ?
+  - Que veut dire « À caser » ?
+- id: appliquer_programme
+  answer: 'Après l''organisation du trajet, le créateur de l''activité peut appuyer sur « Appliquer ce programme
+    » : les jours et les heures proposés sont enregistrés dans le programme pour tout le groupe. Les autres participants
+    voient la proposition sans pouvoir l''appliquer.'
+  keywords:
+  - Appliquer ce programme
+  - créateur
+  - jours
+  - heures
+  questions:
+  - Comment enregistrer le trajet proposé ?
+  - Comment appliquer le programme de l'IA ?
+  - Pourquoi je ne peux pas appliquer ce programme ?
+  - Qui peut valider le trajet organisé ?
+  - Le trajet proposé est enregistré automatiquement ?
+  - How do I apply the proposed schedule?
+  - Seul le créateur peut appliquer le programme ?
+  - Kifach nsejjel le programme li dar l'IA ?
+- id: trajet_plans
+  answer: 'Dans le trajet proposé, appuie sur « Ouvrir l''itinéraire dans Plans » : l''application de cartes du
+    téléphone s''ouvre avec les étapes de la journée pour te guider.'
+  keywords:
+  - Ouvrir l'itinéraire dans Plans
+  - cartes
+  questions:
+  - Comment suivre l'itinéraire avec le GPS ?
+  - Je peux ouvrir le trajet dans une application de cartes ?
+  - Comment me guider vers les visites du jour ?
+  - Le trajet s'ouvre dans Plans ?
+  - Comment lancer la navigation vers les étapes ?
+  - Can I open the route in Maps?
+  - Impossible d'ouvrir Plans, que faire ?
+  - Comment avoir le chemin sur la carte du téléphone ?
+- id: trajet_estime
+  answer: 'Les temps de trajet viennent d''un service d''itinéraires gratuit (OSRM). S''il ne répond pas, EquiPay
+    affiche des temps estimés à vol d''oiseau, signalés par un avertissement : ils sont moins précis.'
+  keywords:
+  - OSRM
+  - vol d'oiseau
+  - estimés
+  questions:
+  - D'où viennent les temps de trajet ?
+  - Pourquoi les temps sont « à vol d'oiseau » ?
+  - Le temps de trajet est précis ?
+  - Que veut dire le message sur les temps estimés ?
+  - Comment sont calculés les déplacements ?
+  - How are travel times calculated?
+  - Les durées du trajet sont fiables ?
+  - L'organisation du trajet a échoué, pourquoi ?
+- id: trajet_quota
+  answer: 'Organiser le trajet utilise l''IA : il faut être connecté, et le nombre de trajets organisés par mois
+    dépend de ton offre (2 en Gratuit, 10 en Plus, 40 en Pro, illimité en Premium).'
+  keywords:
+  - connecté
+  - par mois
+  - Gratuit
+  - Premium
+  questions:
+  - Combien de trajets je peux organiser par mois ?
+  - L'organisation du trajet est gratuite ?
+  - Pourquoi je ne peux plus organiser de trajet ?
+  - Il y a une limite de trajets organisés ?
+  - Il faut un compte pour organiser le trajet ?
+  - How many route plans can I make?
+  - Mon quota de trajets est épuisé, que faire ?
+  - Ch7al mn trajet n9der ndir f chhar ?

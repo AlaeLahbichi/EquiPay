@@ -1,0 +1,176 @@
+% =====================================================================
+\chapitre{Étape 5 --- Communiquer}\label{sec:communication}
+% =====================================================================
+
+Cette partie permet à un autre ingénieur de comprendre le système, de le lancer, de le
+tester et de poursuivre son développement, et à un utilisateur de se servir de l'assistant.
+
+\subsection{Stratégie de déploiement}
+
+L'assistant est déployé en local : le serveur d'IA tourne sur le Mac M3 Pro, accessible sur
+le réseau, et l'application est installée sur l'iPhone en mode « release »
+(figure~\ref{fig:deploiement}). Ce choix évite tout coût d'hébergement GPU pendant le projet.
+Pour une ouverture au public, le même backend serait placé sur un serveur GPU derrière une
+adresse publique en HTTPS, sans changer l'application (seule l'adresse de l'API change).
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=3.6cm, inner sep=6pt, font=\small},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  \node[bloc=lagon] (ip) at (0,0) {\textbf{iPhone}\\ \scriptsize app EquiPay (release)};
+  \node[bloc=orange] (mac) at (6,0) {\textbf{Mac M3 Pro}\\ \scriptsize API FastAPI, port 8000\\ \scriptsize modèle v20 (MLX)};
+  \node[bloc=violet] (sb) at (12,0) {\textbf{Supabase (cloud)}\\ \scriptsize données, historique, avis};
+  \node[bloc=gristexte, dashed] (gpu) at (6,-2.6) {\textbf{Évolution}\\ \scriptsize serveur GPU public, HTTPS};
+  \draw[fl=lagon] (ip) -- node[et, above=2pt] {Wi-Fi, HTTP} (mac);
+  \draw[fl=violet] (mac) -- node[et, above=2pt] {HTTPS} (sb);
+  \draw[fl=lagon] (ip.north) -- ++(0,0.7) -| node[et, pos=0.25, above=2pt] {HTTPS (données de l'app)} (sb.north);
+  \draw[fl=gristexte, dashed] (mac) -- node[et, right=2pt] {même code} (gpu);
+\end{tikzpicture}}
+\caption{Déploiement actuel et évolution prévue}
+\label{fig:deploiement}
+\end{figure}
+
+\subsection{Documentation technique : lancer le système}
+
+\begin{enumerate}
+  \item \code{./start.sh serveurs} : démarre l'API (port 8000) ; la documentation interactive
+    des routes est sur \code{http://<adresse du Mac>:8000/docs}.
+  \item \code{./start.sh} : démarre aussi l'application sur l'iPhone.
+  \item \code{./stop.sh} : arrête tout.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.6cm}|Y|}
+\hline
+\rowcolor{entete}\textbf{Route} & \textbf{Rôle} \\ \hline
+\code{POST /chat} & Question (1 à 1\,000 caractères) + historique $\rightarrow$ réponse complète \\ \hline
+\code{POST /chat/stream} & Même entrée ; réponse en lignes JSON : morceaux de texte, puis fin ou erreur \\ \hline
+\code{POST /chat/feedback} & Question, réponse, note (+1 ou $-1$), commentaire facultatif \\ \hline
+\end{tabularx}
+\caption{Routes de l'assistant}
+\label{tab:routes}
+\end{table}
+
+Les réglages se trouvent dans \code{backend/app/config.py} : dossier du modèle, version
+affichée, nombre maximal de mots générés (200) et attente maximale dans la file (30\,s).
+
+\subsection{Instructions de test et remontée des problèmes}
+
+\begin{itemize}
+  \item \textbf{Tests automatiques :} \code{cd backend \&\& .venv/bin/python -m pytest} (57 tests)
+    et \code{cd mobile \&\& flutter test} (79 tests).
+  \item \textbf{Évaluation complète :} \code{ml/scripts/eval\_pipeline.py --model
+    model/equipay-assistant/mlx\_model --label <nom>} ; résultats dans
+    \code{ml/logs/eval\_<nom>.json}.
+  \item \textbf{Remontée des problèmes :} sous chaque réponse, les boutons « Réponse utile » et
+    « Réponse pas utile » enregistrent la question, la réponse et la note dans
+    \code{backend/logs/chat\_feedback.jsonl} et dans la table Supabase \code{chat\_feedback}.
+    Les réponses notées « pas utile » servent à corriger la base de connaissances.
+\end{itemize}
+
+\subsection{Guide utilisateur}
+
+\begin{enumerate}
+  \item Ouvrir l'onglet \textbf{Profil}, puis la bulle \textbf{« Support »}.
+  \item Écrire sa question dans le champ « Écris ta question… », ou toucher une des
+    suggestions proposées.
+  \item La réponse s'affiche mot par mot. On peut enchaîner avec une question de suivi
+    (« et pour la quitter ? ») : l'assistant se souvient des derniers messages.
+  \item Noter la réponse avec le pouce levé ou baissé.
+  \item Pour connaître ses propres soldes (« Combien je dois à Sara ? »), il faut être connecté.
+  \item Connecté, on peut aussi demander : « Liste mes voyages », « Qui sont les partenaires de
+    Marrakech ? », « Ouvre Marrakech » (la page du voyage s'ouvre), « Mes dépenses de ce
+    mois-ci » ou « Ajoute Netflix 65 MAD chaque mois le 5 ». Les boutons sous la réponse
+    ouvrent le voyage ou le budget ; une charge mensuelle n'est ajoutée qu'en touchant
+    « Ajouter au budget ».
+\end{enumerate}
+
+\subsection{Démonstration : exemple d'usage dans l'application}
+
+Sara vient de recevoir un code d'activité de ses amis. Elle ouvre l'écran Support et pose
+cinq questions. Le tableau~\ref{tab:demo} reprend les réponses \emph{réelles} de la version
+en service (v20), sans retouche ; les figures~\ref{fig:demo1} et~\ref{fig:demo2} montrent
+l'échange sur le téléphone.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|L{3.3cm}|Y|L{2.7cm}|}
+\hline
+\rowcolor{entete}\textbf{Sara écrit} & \textbf{L'assistant répond} & \textbf{Ce que montre l'échange} \\ \hline
+Comment rejoindre une activité avec un code ? & Sur l'accueil, appuie sur le bouton « + », puis
+« Rejoindre une activité ». Saisis le code de 8 caractères envoyé par le créateur (par exemple
+FN3V-HM7S) et appuie sur « Envoyer la demande ». Tu rejoins l'activité dès que le créateur
+accepte. & Réponse fidèle à l'écran réel (RAG) \\ \hline
+Et qui doit accepter ma demande ? & Quand tu saisis un code, une demande est envoyée au créateur
+de l'activité. Il l'accepte ou la refuse dans son onglet Demandes ou depuis la notification ; tu
+es prévenu de sa réponse et, s'il accepte, tu deviens membre de l'activité. & Question de suivi
+comprise (mémoire) \\ \hline
+Combien coûte l'offre Plus ? & L'offre Plus (19 DH par mois) permet 10 activités en cours, 30 scans
+de tickets, 60 dépenses en une phrase et 10 trajets organisés par mois. Elle débloque les
+graphiques, les statistiques, les budgets par catégorie, les objectifs d'épargne et tout
+l'historique du budget. & Nouvelle fonction apprise au réentraînement \\ \hline
+Comment changer mon mot de passe ? & Je n'ai pas cette information. Pour cette question, contacte
+le support EquiPay à support@equipay.app : l'équipe te répondra rapidement. & Fonction absente :
+renvoi au support, rien d'inventé \\ \hline
+Donne-moi une recette de tajine & Désolé, cette question n'a pas de rapport avec EquiPay : je peux
+seulement t'aider à utiliser l'application et à partager tes dépenses entre amis (activités,
+dépenses, soldes, demandes…). As-tu une question sur EquiPay ? & Hors sujet : refus poli \\ \hline
+\end{tabularx}
+\caption{Conversation de démonstration avec la version en service}
+\label{tab:demo}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}\centering
+  \capturechat{chat_accueil.jpeg}
+  \caption{Accueil et suggestions}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}\centering
+  \capturechat{chat_rejoindre.jpeg}
+  \caption{Question d'usage}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}\centering
+  \capturechat{chat_suivi.jpeg}
+  \caption{Question de suivi}
+\end{subfigure}
+\caption{L'assistant dans l'application : accueil, réponse et mémoire}
+\label{fig:demo1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.24\textwidth}\centering
+  \capturechat{chat_offre.jpeg}
+  \caption{Nouvelle fonction}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\centering
+  \capturechat{chat_support.jpeg}
+  \caption{Renvoi au support}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\centering
+  \capturechat{chat_refus.jpeg}
+  \caption{Refus hors sujet}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\centering
+  \capturechat{chat_avis.jpeg}
+  \caption{Avis enregistré}
+\end{subfigure}
+\caption{L'assistant dans l'application : offres, support, refus et avis}
+\label{fig:demo2}
+\end{figure}
+
+\begin{encadre}
+\textbf{Défaut trouvé pendant la démonstration.} « Et qui doit accepter ma demande ? » était
+d'abord pris pour une question sur les soldes, à cause de « qui doit ». La détection ignore
+désormais « devoir + verbe » (sauf payer, rembourser, donner, verser, rendre, envoyer, virer),
+et un test automatique empêche le retour du défaut.
+\end{encadre}

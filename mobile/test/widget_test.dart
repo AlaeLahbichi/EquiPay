@@ -17,6 +17,8 @@ import 'package:mobile_app/models/trip_item.dart';
 import 'package:mobile_app/models/user_profile.dart';
 import 'package:mobile_app/screens/expenses/expense_form_page.dart';
 import 'package:mobile_app/screens/expenses/receipt_scan_page.dart';
+import 'package:mobile_app/screens/support/support_chat_page.dart';
+import 'package:mobile_app/services/budget_repository.dart';
 import 'package:mobile_app/services/activity_repository.dart';
 import 'package:mobile_app/services/assistant_service.dart';
 import 'package:mobile_app/services/auth_service.dart';
@@ -311,12 +313,23 @@ const sara = UserProfile(id: 'u2', email: 'sara@test.com', fullName: 'Sara Test'
 
 class FakeAssistant implements AssistantService {
   final questions = <String>[];
+  final histories = <List<ChatTurn>>[];
+  final ratings = <int>[];
 
   @override
-  Future<String> ask(String message) async {
+  Stream<AssistantReply> ask(String message, {List<ChatTurn> history = const []}) async* {
     questions.add(message);
-    return 'Réponse à : $message';
+    histories.add(history);
+    yield const AssistantReply('Réponse'); // la réponse arrive en plusieurs morceaux
+    yield AssistantReply('Réponse à : $message', actions);
   }
+
+  /// Boutons renvoyés avec la réponse
+  var actions = const <AssistantAction>[];
+
+  @override
+  Future<void> feedback({required String question, required String answer, required int rating}) async =>
+      ratings.add(rating);
 }
 
 /// Faux scanner : renvoie la lecture donnée, ou lève l'erreur donnée.
@@ -598,6 +611,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(assistant.questions, ['Comment créer une activité ?', 'Et rejoindre ?']);
     expect(find.text('Réponse à : Et rejoindre ?'), findsOneWidget);
+    // Mémoire : la 2e question part avec le 1er échange
+    expect(assistant.histories.last.map((t) => t.text), ['Comment créer une activité ?', 'Réponse à : Comment créer une activité ?']);
+    expect(assistant.histories.last.map((t) => t.fromUser), [true, false]);
+
+    // Avis 👎 sur la dernière réponse : envoyé une seule fois
+    await tester.tap(find.byTooltip('Réponse pas utile').last);
+    await tester.pumpAndSettle();
+    expect(assistant.ratings, [-1]);
+    expect(find.text('Merci pour ton avis !'), findsOneWidget);
+    await tester.tap(find.byTooltip('Réponse pas utile').last, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(assistant.ratings, [-1]);
+  });
+
+  testWidgets('Assistant connecté : ouvre un voyage tout seul et ajoute une charge mensuelle après confirmation', (
+    tester,
+  ) async {
+    final assistant = FakeAssistant()
+      ..actions = const [
+        AssistantAction('open_activity', {'id': 'a1', 'name': 'Marrakech', 'auto': true}),
+        AssistantAction('add_recurring', {
+          'kind': 'expense',
+          'name': 'Netflix',
+          'amount': 65,
+          'category': 'abonnements',
+          'day': 5,
+          'currency': 'MAD',
+        }),
+      ];
+    final opened = <String>[];
+    final budget = MemoryBudgetRepository();
+    final changes = BudgetRepository.changes.value;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SupportChatPage(
+          assistant: assistant,
+          user: sara,
+          budget: budget,
+          onOpenActivity: (_, id) async => opened.add(id),
+        ),
+      ),
+    );
+    expect(find.text('Liste mes voyages'), findsOneWidget); // suggestions du compte
+
+    await tester.tap(find.text('Liste mes voyages'));
+    await tester.pumpAndSettle();
+    expect(opened, ['a1']); // « auto » : ouvert sans toucher le bouton
+    await tester.tap(find.text('Ouvrir « Marrakech »'));
+    await tester.pumpAndSettle();
+    expect(opened, ['a1', 'a1']);
+
+    // La charge n'est ajoutée qu'au toucher de « Ajouter au budget »
+    expect(await budget.recurring(), isEmpty);
+    expect(find.textContaining('65,00 '), findsOneWidget);
+    expect(find.textContaining('le 5 de chaque mois'), findsOneWidget);
+    await tester.tap(find.text('Ajouter au budget'));
+    await tester.pumpAndSettle();
+    final saved = await budget.recurring();
+    expect(saved.single.name, 'Netflix');
+    expect(saved.single.day, 5);
+    expect(saved.single.category.name, 'abonnements');
+    expect(find.text('Ajouté à ton budget'), findsOneWidget);
+    expect(BudgetRepository.changes.value, changes + 1);
   });
 
   testWidgets('Modifier ses informations : libellés centrés, pseudo déjà pris, enregistrement', (tester) async {

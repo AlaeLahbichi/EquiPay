@@ -1,0 +1,65 @@
+% =====================================================================
+\chapitre{Introduction : objectifs et périmètre}
+% =====================================================================
+
+Ce projet consiste à concevoir, développer, intégrer, déployer et évaluer un chatbot qui
+répond à un besoin réel : aider les utilisateurs de l'application \equipay à se servir de
+l'application et à partager leurs dépenses, sans attendre une réponse humaine. Chaque
+décision présentée ici est justifiée par une exigence, une contrainte, une comparaison
+d'options ou un résultat de test.
+
+\subsection{Les quatre réalisations attendues}
+
+Le guide du projet demande quatre éléments indissociables. Le tableau~\ref{tab:objectifs}
+indique comment chacun a été réalisé et où il est décrit.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.1cm}|Y|C{1.6cm}|}
+\hline
+\rowcolor{entete}\textbf{Élément demandé} & \textbf{Réalisation} & \textbf{Section} \\ \hline
+Un chatbot intelligent & Assistant equipay-assistant v20 : génération à partir de passages
+vérifiés (RAG) par Qwen3-4B affiné avec LoRA ; gestion du contexte par les 6 derniers
+messages ; contrôle de la qualité par un routeur, des textes fixes pour le refus et le
+support, et un filet de sécurité. & \ref{sec:architecture} \\ \hline
+Une plateforme intégrant le chatbot & Écran Support de l'application mobile Flutter
+(iOS et Android) relié au backend FastAPI : réponse affichée mot par mot, historique,
+avis par réponse, messages d'erreur et bouton « Réessayer ». & \ref{sec:communication} \\ \hline
+Un déploiement accessible & Serveur d'IA sur Mac Apple Silicon accessible sur le réseau,
+application installée sur iPhone, instructions de test et remontée des problèmes par les
+avis des utilisateurs. & \ref{sec:communication} \\ \hline
+Un rapport d'ingénierie & Ce document : exigences, décisions, évolutions, choix
+technologiques, tests, résultats et limites. & --- \\ \hline
+\end{tabularx}
+\caption{Les quatre réalisations demandées par le guide}
+\label{tab:objectifs}
+\end{table}
+
+\subsection{Correspondance avec les étapes et les livrables du guide}
+
+Le rapport suit les sept étapes du guide. Le tableau~\ref{tab:livrables} relie chaque
+livrable demandé à la section qui le fournit.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.4cm}|Y|C{1.6cm}|}
+\hline
+\rowcolor{entete}\textbf{Étape du guide} & \textbf{Livrables fournis} & \textbf{Section} \\ \hline
+1. Caractériser le problème & Analyse du besoin, cahier des charges initial & \ref{sec:probleme} \\ \hline
+2. Décomposer et organiser & Exigences détaillées, cas d'utilisation, décomposition
+fonctionnelle, données, cas d'erreur, interactions plateforme / chatbot & \ref{sec:decomposition} \\ \hline
+3. Structurer la solution & Architecture, prototypes successifs, décisions techniques,
+intégration, sécurité, implémentation versionnée & \ref{sec:architecture} \\ \hline
+4. Généraliser et transférer & Démonstration de transférabilité, éléments réutilisables,
+limites de généralisation & \ref{sec:transfert} \\ \hline
+5. Communiquer & Documentation technique, guide utilisateur, démonstration,
+stratégie de déploiement & \ref{sec:communication} \\ \hline
+6. Évaluer et améliorer & Plan de tests, résultats, analyse des erreurs, améliorations
+documentées & \ref{sec:evaluation} \\ \hline
+7. Réfléchir et métacogiter & Bilan réflexif, contrôle humain, perspectives & \ref{sec:bilan} \\ \hline
+\end{tabularx}
+\caption{Livrables du guide et sections correspondantes}
+\label{tab:livrables}
+\end{table}

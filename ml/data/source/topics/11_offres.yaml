@@ -1,0 +1,233 @@
+# Offres (Gratuit, Plus, Pro, Premium), quotas et abonnement.
+# Vérifié dans mobile/lib/models/plan.dart, screens/plans/plans_page.dart
+# et supabase/migrations/20261029000000_plans_onboarding.sql (fonction plan_limit).
+category: offres
+topics:
+- id: offres_liste
+  answer: 'EquiPay propose 4 offres, sans engagement : Gratuit (0 DH), Plus (19 DH par mois), Pro (39 DH par mois)
+    et Premium (69 DH par mois, tout illimité). Elles se comparent dans Profil > Mon offre.'
+  keywords:
+  - Gratuit
+  - Plus
+  - Pro
+  - Premium
+  - Mon offre
+  questions:
+  - Quelles sont les offres d'EquiPay ?
+  - Combien coûte l'abonnement ?
+  - Il y a une version premium ?
+  - Quels sont les prix d'EquiPay ?
+  - Combien coûte EquiPay Plus ?
+  - What are the EquiPay plans?
+  - Ch7al taman dyal l'abonnement ?
+  - Il y a des abonnements payants ?
+  - Comment comparer les offres ?
+  - Quelle offre choisir ?
+- id: gratuit
+  answer: 'Oui, EquiPay est gratuit avec l''offre Gratuite : tu peux créer des activités, ajouter des dépenses et
+    voir les soldes sans payer. Les offres payantes donnent plus d''activités en cours, plus d''utilisations de
+    l''IA et les statistiques.'
+  keywords:
+  - gratuit
+  - offre Gratuite
+  - offres payantes
+  questions:
+  - EquiPay est gratuit ?
+  - Is EquiPay free?
+  - Wach EquiPay b flouss ?
+  - Je dois payer pour utiliser EquiPay ?
+  - L'application est payante ?
+  - On peut utiliser l'app sans payer ?
+  - Y a-t-il des frais cachés ?
+  - EquiPay coûte combien au départ ?
+- id: offre_gratuite
+  answer: L'offre Gratuite permet 3 activités en cours, 5 scans de tickets, 10 dépenses décrites en une phrase et
+    2 trajets organisés par mois. Elle n'a pas les graphiques ni les statistiques, et l'historique du budget est
+    limité aux 3 derniers mois.
+  keywords:
+  - Gratuite
+  - 3 activités en cours
+  - 5 scans
+  - 2 trajets
+  questions:
+  - Que contient l'offre Gratuite ?
+  - Quelles sont les limites de l'offre gratuite ?
+  - Combien d'activités avec l'offre Gratuite ?
+  - L'offre gratuite donne combien de scans ?
+  - What's included in the free plan?
+  - Avec le gratuit, je peux faire quoi ?
+  - Combien de dépenses en une phrase en gratuit ?
+  - L'offre Gratuite a les statistiques ?
+- id: offre_plus
+  answer: L'offre Plus (19 DH par mois) permet 10 activités en cours, 30 scans de tickets, 60 dépenses en une phrase
+    et 10 trajets organisés par mois. Elle débloque les graphiques, les statistiques, les budgets par catégorie,
+    les objectifs d'épargne et tout l'historique du budget.
+  keywords:
+  - Plus
+  - 19 DH
+  - 10 activités en cours
+  - 30 scans
+  - statistiques
+  questions:
+  - Que contient l'offre Plus ?
+  - Qu'est-ce que j'ai en plus avec Plus ?
+  - L'offre Plus vaut le coup ?
+  - Combien d'activités avec l'offre Plus ?
+  - What do I get with the Plus plan?
+  - L'offre Plus débloque quoi ?
+  - Plus donne combien de scans par mois ?
+  - Chno kayn f l'offre Plus ?
+- id: offre_pro
+  answer: 'L''offre Pro (39 DH par mois) est faite pour ceux qui voyagent souvent : activités en cours illimitées,
+    100 scans de tickets, 200 dépenses en une phrase et 40 trajets organisés par mois, avec les statistiques et
+    tous les outils du budget.'
+  keywords:
+  - Pro
+  - 39 DH
+  - illimitées
+  - 100 scans
+  - 40 trajets
+  questions:
+  - Que contient l'offre Pro ?
+  - Quelle différence entre Plus et Pro ?
+  - L'offre Pro donne quoi ?
+  - Combien de trajets avec Pro ?
+  - What's in the Pro plan?
+  - Pro est illimité pour les activités ?
+  - Pour qui est l'offre Pro ?
+  - Combien coûte l'offre Pro ?
+- id: offre_premium
+  answer: 'L''offre Premium (69 DH par mois) rend tout illimité : activités en cours, scans de tickets, dépenses
+    en une phrase et trajets organisés par l''IA, avec les statistiques et tous les outils du budget.'
+  keywords:
+  - Premium
+  - 69 DH
+  - illimité
+  questions:
+  - Que contient l'offre Premium ?
+  - L'offre Premium est illimitée ?
+  - Combien coûte Premium ?
+  - Quelle est l'offre la plus complète ?
+  - What does Premium include?
+  - Avec Premium je n'ai plus de limite ?
+  - Premium vs Pro, quelle différence ?
+  - Kayn chi offre bla limite ?
+- id: prix_annuel
+  answer: 'Chaque offre payante existe en mensuel ou en annuel. L''annuel coûte 10 mois au lieu de 12, soit 2 mois
+    offerts : par exemple 190 DH par an pour Plus au lieu de 228 DH.'
+  keywords:
+  - annuel
+  - 2 mois offerts
+  - 190 DH
+  questions:
+  - Il y a un abonnement annuel ?
+  - Combien coûte l'abonnement à l'année ?
+  - L'annuel est moins cher ?
+  - Je peux payer pour un an ?
+  - Is there a yearly plan?
+  - Combien je gagne avec l'annuel ?
+  - Abonnement mensuel ou annuel ?
+  - Prix de Plus par an ?
+- id: changer_offre
+  answer: 'Va dans Profil > Mon offre (ou « Nos offres »), choisis l''offre et la durée, puis appuie sur « Passer
+    à … » et confirme. Pour l''instant c''est un mode démonstration : aucun paiement n''est demandé, le paiement
+    par l''App Store ou Google Play arrivera à la publication.'
+  keywords:
+  - Mon offre
+  - mode démonstration
+  - aucun paiement
+  questions:
+  - Comment passer à l'offre Plus ?
+  - Comment changer d'offre ?
+  - Comment m'abonner ?
+  - Comment souscrire à Premium ?
+  - Je dois payer pour passer à Plus ?
+  - How do I upgrade my plan?
+  - Comment je paie l'abonnement ?
+  - Kifach nbeddel l'offre ?
+  - Où je choisis mon offre ?
+- id: resilier
+  answer: Va dans Profil > Mon offre et appuie sur « Résilier l'abonnement », puis confirme. Tu reviens à l'offre
+    Gratuite, sans engagement, et tes activités et tes dépenses sont conservées.
+  keywords:
+  - Mon offre
+  - Résilier
+  - offre Gratuite
+  - conservées
+  questions:
+  - Comment résilier mon abonnement ?
+  - Comment annuler l'offre Plus ?
+  - Je veux arrêter Premium
+  - Si je résilie, je perds mes activités ?
+  - Comment revenir à l'offre gratuite ?
+  - How do I cancel my subscription?
+  - Kifach nlghi l'abonnement ?
+  - Il y a un engagement ?
+- id: activites_en_cours
+  answer: La limite d'activités compte les activités en cours que tu as créées, sans les activités archivées ni
+    celles des autres que tu as rejointes. Pour en créer une nouvelle quand la limite est atteinte, archive une
+    activité terminée ou passe à une offre supérieure.
+  keywords:
+  - activités en cours
+  - archivées
+  - archive
+  - offre supérieure
+  questions:
+  - Y a-t-il une limite au nombre d'activités ?
+  - Pourquoi je ne peux plus créer d'activité ?
+  - Limite d'activités atteinte, que faire ?
+  - Les activités rejointes comptent dans ma limite ?
+  - C'est quoi une activité en cours ?
+  - Why can't I create a new activity?
+  - Les activités archivées comptent dans la limite ?
+  - Que veut dire 3/3 en cours sur l'accueil ?
+- id: quota_mensuel
+  answer: Les scans de tickets, les dépenses en une phrase et les trajets organisés ont un quota par mois selon
+    ton offre, remis à zéro chaque mois. Tu vois ta consommation dans Profil > Mon offre, section « Ta consommation
+    ».
+  keywords:
+  - quota
+  - chaque mois
+  - Ta consommation
+  questions:
+  - Comment voir combien de scans il me reste ?
+  - Le quota est remis à zéro quand ?
+  - Où voir ma consommation de l'IA ?
+  - Mon quota du mois est épuisé, que faire ?
+  - Les quotas se rechargent chaque mois ?
+  - How do I check my usage?
+  - Combien d'utilisations de l'IA il me reste ?
+  - Tu as utilisé tout ton quota du mois, ça veut dire quoi ?
+- id: assistant_illimite
+  answer: L'assistant d'aide (ce chat) reste gratuit et illimité dans toutes les offres, même sans compte. Les quotas
+    concernent seulement le scan de tickets, les dépenses en une phrase et l'organisation du trajet.
+  keywords:
+  - illimité
+  - toutes les offres
+  - sans compte
+  questions:
+  - L'assistant est payant ?
+  - Je peux te poser autant de questions que je veux ?
+  - Le chat d'aide a une limite ?
+  - L'assistant est inclus dans l'offre gratuite ?
+  - Is the assistant free?
+  - Il y a un quota de questions pour l'assistant ?
+  - Wach l'assistant b flouss ?
+  - Combien de questions je peux poser par jour ?
+- id: statistiques_offre
+  answer: Les graphiques des dépenses et les Insights d'une activité sont disponibles à partir de l'offre Plus.
+    Avec l'offre Gratuite, tu vois quand même le total, les soldes et le Résumé de l'activité.
+  keywords:
+  - graphiques
+  - Insights
+  - offre Plus
+  - Résumé
+  questions:
+  - Il y a des statistiques sur mes dépenses ?
+  - Pourquoi je ne peux pas ouvrir les graphiques ?
+  - Les Insights sont payants ?
+  - Comment avoir les statistiques de mon voyage ?
+  - Graphiques et statistiques, c'est dans quelle offre ?
+  - Are charts available in the free plan?
+  - Pourquoi l'app me propose de passer à Plus quand j'ouvre le graphique ?
+  - Je peux voir des stats sans payer ?

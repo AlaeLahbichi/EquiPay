@@ -165,6 +165,11 @@ class _MainShellState extends State<MainShell> {
             activities: widget.repository,
             expenses: widget.expenses,
             receipts: widget.receipts,
+            onOpenBudget: () {
+              // Ferme la discussion (et les pages ouvertes par-dessus) puis montre le budget
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              _select(MainShell.budgetTab);
+            },
           ),
         ],
       ),

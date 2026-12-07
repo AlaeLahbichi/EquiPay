@@ -1,0 +1,85 @@
+# Conversations à deux tours : la 2e question n'a de sens qu'avec la 1re (mémoire de conversation).
+# Écrites à la main pour l'évaluation (eval_pipeline.py), absentes de l'entraînement.
+# first : 1re question (son sujet donne la réponse placée dans l'historique)
+# follow_up : question de suivi ; expected : sujet attendu pour la réponse de suivi
+conversations:
+- first: Comment créer une activité ?
+  first_topic: creer_activite
+  follow_up: Et pour la modifier ?
+  expected: modifier_activite
+- first: C'est quoi un spectateur ?
+  first_topic: spectateur
+  follow_up: Et un membre ?
+  expected: membre
+- first: Comment changer mon pseudo ?
+  first_topic: changer_username
+  follow_up: et mon email ?
+  expected: changer_email
+- first: Comment ajouter une dépense ?
+  first_topic: ajouter_depense
+  follow_up: Qui peut la modifier après ?
+  expected: modifier_depense
+- first: C'est quoi Tricount ?
+  first_topic: tricount
+  follow_up: Et Splitwise ?
+  expected: splitwise
+- first: Comment activer le mode sombre ?
+  first_topic: mode_sombre
+  follow_up: Et changer la langue ?
+  expected: langue
+- first: Comment retirer un membre ?
+  first_topic: retirer_membre
+  follow_up: Et s'il a déjà des dépenses ?
+  expected: retirer_bloque
+- first: Où je vois le code de mon activité ?
+  first_topic: voir_code
+  follow_up: Et pour le copier ?
+  expected: copier_code
+- first: C'est quoi le solde ?
+  first_topic: solde
+  follow_up: Et s'il est à zéro ?
+  expected: solde_zero
+- first: Je peux changer la devise de mon activité ?
+  first_topic: changer_devise
+  follow_up: Et si elle a déjà des dépenses ?
+  expected: devise_verrouillee
+- first: Comment me déconnecter ?
+  first_topic: deconnexion
+  follow_up: Et supprimer mon compte ?
+  expected: supprimer_compte
+- first: Quels types d'activité existent ?
+  first_topic: types_activite
+  follow_up: Je peux le changer après ?
+  expected: type_non_modifiable
+- first: Comment mettre une photo de profil ?
+  first_topic: photo_profil
+  follow_up: Et un logo pour l'activité ?
+  expected: logo_activite
+- first: Qui a créé EquiPay ?
+  first_topic: createur
+  follow_up: Avec quelles technologies ?
+  expected: technologies
+- first: Comment partager le loyer en coloc ?
+  first_topic: colocation_loyer
+  follow_up: Et les courses ?
+  expected: colocation_courses
+- first: C'est quoi l'owner ?
+  first_topic: owner
+  follow_up: On peut le transférer ?
+  expected: owner_unique
+- first: Je peux joindre un reçu à une dépense ?
+  first_topic: photos_depense
+  follow_up: Qui peut les voir ?
+  expected: recus_prives
+- first: Comment inviter des amis ?
+  first_topic: inviter_amis
+  follow_up: Et ajouter un spectateur ?
+  expected: ajouter_spectateur
+- first: Comment rejoindre une activité ?
+  first_topic: rejoindre_code
+  follow_up: Et si le code est invalide ?
+  expected: code_invalide
+- first: Comment envoyer une demande pour rejoindre ?
+  first_topic: demande_validation
+  follow_up: Je peux l'annuler ?
+  expected: annuler_demande

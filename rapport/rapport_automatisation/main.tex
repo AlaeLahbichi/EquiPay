@@ -1,0 +1,517 @@
+% =====================================================================
+%  KB-Flow — automatisation de la mise à jour de la base de connaissances du chatbot
+%  Même style que rapport_chatbot. Compilation : latexmk -pdf main.tex
+% =====================================================================
+\input{preambule}
+
+\begin{document}
+
+% ---------------------------------------------------------------------
+%  Page de garde
+% ---------------------------------------------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\setstretch{1}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[vert] ([xshift=0.58in, yshift=-0.58in]current page.north west) rectangle ([xshift=0.9in, yshift=0.82in]current page.south west);
+  \fill[bordeaux] ([xshift=0.58in, yshift=0.62in]current page.south west) rectangle ([xshift=0.9in, yshift=0.3in]current page.south west);
+  \node[anchor=north west, inner sep=0] at ([xshift=1.17in, yshift=-1.12in]current page.north west)
+    {\includegraphics[width=2.75in]{logo_emsi.png}};
+  \node[anchor=north east, inner sep=0] at ([xshift=-0.85in, yshift=-0.9in]current page.north east)
+    {\includegraphics[width=1.05in]{logo_equipay.png}};
+\end{tikzpicture}
+
+\begin{center}
+  \vspace*{1.55in}
+  {\Large\color{bleu} Proposition d'automatisation}\\[1.1em]
+  {\large\bfseries\color{bleu} 5\textsuperscript{ème} année}\\[0.15em]
+  {\large\bfseries\color{bleu} IASDR -- Intelligence Artificielle}\\[2.2em]
+  {\normalsize\bfseries Sous le thème}\\[1.4em]
+  \rule{0.62\textwidth}{0.6pt}\\[1.4em]
+  {\fontsize{26}{32}\selectfont\color{bleu} KB-Flow\par}
+  \vspace{0.6em}
+  {\fontsize{17}{23}\selectfont Automatisation de la mise à jour de la\\ base de connaissances du chatbot\\ avec n8n et l'IA générative\par}
+  \vspace{1.3em}
+  \rule{0.62\textwidth}{0.6pt}
+\end{center}
+
+\vspace{3em}
+\noindent
+\begin{minipage}[t]{0.6\textwidth}
+  {\bfseries\color{bleu} Réalisé par :}\\
+  Alae Lahbichi\\
+  Haytham Benladoul\\[0.9em]
+  {\bfseries\color{bleu} Encadré par :}\\
+  Hasnââ CHAABI
+\end{minipage}
+
+\vfill
+\begin{center}
+  {\bfseries\color{bleu} Année Universitaire : 2026-2027}
+\end{center}
+\vspace*{0.1in}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% ---------------------------------------------------------------------
+\pagetitre{L'IDÉE EN BREF}
+
+\textbf{KB-Flow} (\emph{Knowledge Base Flow}) est un workflow automatisé qui met à jour la base
+de connaissances de l'assistant d'\equipay à partir des questions auxquelles il n'a pas su
+répondre. Chaque semaine, ces questions sont récupérées, regroupées par sujet, puis
+transformées par une IA en \textbf{brouillons de nouvelles réponses}. Un humain valide chaque
+brouillon d'un clic sur son téléphone ; les réponses validées sont ajoutées à la base et
+l'assistant est mis à jour.
+
+\begin{encadre}
+\textbf{En une phrase.} Les questions ratées par l'assistant deviennent automatiquement de
+nouvelles réponses : l'humain valide en un clic au lieu de tout écrire.
+\end{encadre}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.6cm}|Y|}
+\hline
+\rowcolor{entete}\textbf{Question} & \textbf{Réponse courte} \\ \hline
+Quelle tâche ? & Écrire les nouveaux sujets de la base de connaissances de l'assistant. \\ \hline
+Pourquoi l'automatiser ? & C'est long (environ 15 minutes par sujet), répétitif, et personne
+ne relit chaque semaine les questions ratées. \\ \hline
+Avec quoi ? & n8n pour enchaîner les étapes, Supabase pour les données, Qwen3-4B pour
+rédiger, Telegram pour valider, GitHub pour garder une trace. \\ \hline
+Où intervient l'IA ? & Seulement pour rédiger les brouillons. Tout le reste est déterministe. \\ \hline
+Où intervient l'humain ? & Il valide, modifie ou rejette chaque brouillon. Rien n'est publié
+sans lui. \\ \hline
+Gain attendu & Un sujet validé en environ 1 minute au lieu d'environ 15 (à mesurer). \\ \hline
+\end{tabularx}
+\caption{KB-Flow en six questions}
+\label{tab:bref}
+\end{table}
+
+\clearpage
+\setstretch{1.2}
+\tableofcontents
+\setstretch{1.35}
+
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =====================================================================
+\chapitre{Le problème}
+% =====================================================================
+
+\subsection{Comment l'assistant répond aujourd'hui}
+
+L'assistant d'\equipay répond à partir d'une \textbf{base de connaissances} : une liste de
+271 sujets écrits à la main, chacun avec une réponse vérifiée, des mots-clés et des
+variantes de questions. Quand une question ne correspond à aucun sujet, l'assistant répond
+« contacte le support », ou l'utilisateur note la réponse comme pas utile.
+
+\subsection{Un exemple concret}
+
+Supposons que, sur une semaine, douze utilisateurs écrivent à peu près la même chose :
+
+\begin{itemize}
+  \item « comment exporter mes dépenses en PDF ? »
+  \item « je peux télécharger le résumé de l'activité ? »
+  \item « export pdf possible ?? »
+  \item « how do I export my expenses? »
+\end{itemize}
+
+L'assistant n'a pas su répondre aux douze. Pour corriger cela à la main, il faut :
+
+\begin{enumerate}
+  \item lire tous les messages ratés de la semaine ;
+  \item remarquer que ces douze questions parlent du même sujet ;
+  \item vérifier dans l'application ce qui existe vraiment ;
+  \item écrire la réponse, les mots-clés et huit variantes de questions dans un fichier ;
+  \item relancer les scripts pour reconstruire la base et évaluer l'assistant.
+\end{enumerate}
+
+\subsection{Pourquoi c'est un vrai problème}
+
+\begin{itemize}
+  \item \textbf{C'est long :} environ 15 minutes par sujet. En novembre, 75 sujets ont été
+    ajoutés d'un coup pour les nouvelles fonctions de l'app.
+  \item \textbf{C'est répétitif :} chaque nouvelle fonction de l'app crée de nouvelles
+    questions, toutes les semaines.
+  \item \textbf{Ce n'est pas fait :} les questions ratées s'accumulent sans être lues.
+  \item \textbf{C'est mesuré :} dans le rapport du chatbot, les fonctions ajoutées en
+    novembre n'ont que 37,8\,\% de réponses correctes, contre 87,4\,\% pour les fonctions
+    d'origine. La base arrive toujours après l'application.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=3.0cm, inner sep=6pt, font=\small},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  titre/.style={font=\bfseries\small, text=bleu},
+  ]
+  \node[titre, anchor=west] at (-1.6,1.3) {Aujourd'hui : à la main};
+  \node[bloc=gristexte] (a1) at (0,0) {Questions ratées\\ \scriptsize s'accumulent};
+  \node[bloc=gristexte] (a2) at (4,0) {Lire et regrouper\\ \scriptsize à la main};
+  \node[bloc=gristexte] (a3) at (8,0) {Écrire chaque sujet\\ \scriptsize environ 15 min};
+  \node[bloc=gristexte] (a4) at (12,0) {Lancer les scripts\\ \scriptsize à la main};
+  \draw[fl=gristexte] (a1) -- (a2); \draw[fl=gristexte] (a2) -- (a3); \draw[fl=gristexte] (a3) -- (a4);
+  \node[titre, anchor=west] at (-1.6,-1.6) {Avec KB-Flow : automatisé};
+  \node[bloc=lagon] (b1) at (0,-2.9) {Questions ratées\\ \scriptsize collectées chaque lundi};
+  \node[bloc=lagon] (b2) at (4,-2.9) {Regroupées\\ \scriptsize automatiquement};
+  \node[bloc=orange] (b3) at (8,-2.9) {Brouillons rédigés\\ \scriptsize par l'IA};
+  \node[bloc=violet] (b4) at (12,-2.9) {Validés en un clic\\ \scriptsize environ 1 min};
+  \draw[fl=lagon] (b1) -- (b2); \draw[fl=lagon] (b2) -- (b3); \draw[fl=lagon] (b3) -- (b4);
+\end{tikzpicture}}
+\caption{La même tâche, à la main puis avec KB-Flow (durées estimées)}
+\label{fig:avant_apres}
+\end{figure}
+
+% =====================================================================
+\chapitre{Comment KB-Flow fonctionne}
+% =====================================================================
+
+\subsection{Le principe : une boucle qui se répète chaque semaine}
+
+KB-Flow forme une boucle (figure~\ref{fig:boucle}) : les utilisateurs posent des questions,
+celles qui échouent deviennent de nouvelles réponses, et l'assistant répond mieux la semaine
+suivante.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=3.3cm, inner sep=6pt, font=\small},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  ]
+  \node[bloc=lagon] (u) at (90:2.6) {\textbf{Les utilisateurs}\\ \scriptsize posent leurs questions};
+  \node[bloc=rembourser] (r) at (0:4.2) {\textbf{Questions ratées}\\ \scriptsize support ou avis négatif};
+  \node[bloc=orange] (b) at (270:2.6) {\textbf{Brouillons}\\ \scriptsize rédigés par l'IA};
+  \node[bloc=violet] (v) at (180:4.2) {\textbf{Validation humaine}\\ \scriptsize puis mise à jour};
+  \draw[fl=gristexte] (u.east) to[bend left=25] (r.north);
+  \draw[fl=gristexte] (r.south) to[bend left=25] (b.east);
+  \draw[fl=gristexte] (b.west) to[bend left=25] (v.south);
+  \draw[fl=gristexte] (v.north) to[bend left=25] (u.west);
+  \node[font=\small\bfseries, text=bleu, align=center] at (0,0) {chaque\\ semaine};
+\end{tikzpicture}
+\caption{La boucle d'amélioration de l'assistant}
+\label{fig:boucle}
+\end{figure}
+
+\subsection{Les sept étapes du workflow}
+
+Le workflow n8n se déclenche chaque lundi matin. La figure~\ref{fig:workflow} montre ses
+sept étapes ; la couleur indique qui fait le travail.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+  det/.style={rectangle, rounded corners=5pt, draw=lagon, line width=1pt, fill=lagon!7, align=center,
+              text width=5.4cm, inner sep=6pt, font=\small},
+  ia/.style={det, draw=orange, fill=orange!8},
+  hum/.style={det, draw=violet, fill=violet!8},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=gristexte},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=left},
+  num/.style={circle, draw=bleu, fill=white, line width=0.8pt, font=\scriptsize\bfseries, text=bleu, inner sep=1.5pt},
+  ]
+  \node[det] (s1) at (0,0) {\textbf{Collecter}\\ \scriptsize questions renvoyées au support et avis négatifs\\ \scriptsize des 7 derniers jours (Supabase)};
+  \node[det] (s2) at (0,-2.0) {\textbf{Regrouper}\\ \scriptsize questions proches réunies par similarité\\ \scriptsize (modèle e5 de l'assistant)};
+  \node[ia] (s3) at (0,-4.0) {\textbf{Rédiger un brouillon par groupe}\\ \scriptsize réponse, mots-clés, 8 variantes,\\ \scriptsize à partir de la documentation de l'app};
+  \node[det] (s4) at (0,-6.0) {\textbf{Vérifier}\\ \scriptsize format, doublons, longueur,\\ \scriptsize mots-clés présents dans la réponse};
+  \node[hum] (s5) at (0,-8.0) {\textbf{Valider}\\ \scriptsize message Telegram :\\ \scriptsize Valider · Modifier · Rejeter};
+  \node[det] (s6) at (0,-10.0) {\textbf{Intégrer}\\ \scriptsize pull request GitHub, reconstruction\\ \scriptsize de la base, évaluation};
+  \node[det] (s7) at (0,-12.0) {\textbf{Rendre compte}\\ \scriptsize score avant / après ; mise en service\\ \scriptsize seulement si le score progresse};
+  \foreach \i in {1,...,7} \node[num] at ([xshift=-10pt]s\i.west) {\i};
+  \draw[fl] (s1) -- (s2); \draw[fl] (s2) -- (s3); \draw[fl] (s3) -- (s4);
+  \draw[fl] (s4) -- (s5); \draw[fl] (s5) -- (s6); \draw[fl] (s6) -- (s7);
+  % Retours
+  \draw[fl, dashed] (s4.east) -- ++(1.2,0) |- (s3.east);
+  \node[et] at (4.9,-5.0) {format invalide :\\ nouvelle rédaction};
+  \draw[fl, dashed] (s5.east) -- ++(1.2,0);
+  \node[et, anchor=west] at (4.15,-8.0) {rejeté : archivé,\\ rien n'est publié};
+  % Légende
+  \node[det, text width=2.2cm, font=\scriptsize, anchor=west] at (5.6,0.4) {sans IA\\ (déterministe)};
+  \node[ia, text width=2.2cm, font=\scriptsize, anchor=west] at (5.6,-0.9) {IA générative};
+  \node[hum, text width=2.2cm, font=\scriptsize, anchor=west] at (5.6,-2.1) {humain};
+\end{tikzpicture}}
+\caption{Les sept étapes du workflow hebdomadaire}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Le détail de chaque étape}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|C{0.6cm}|L{2.3cm}|Y|L{2.6cm}|}
+\hline
+\rowcolor{entete}\textbf{N°} & \textbf{Étape} & \textbf{Ce qui se passe} & \textbf{Outil} \\ \hline
+1 & Collecter & Lecture des questions de la semaine que l'assistant a renvoyées au support,
+et de celles notées « pas utile ». & n8n + Supabase \\ \hline
+2 & Regrouper & Chaque question devient un vecteur ; les questions très proches forment un
+groupe. Un groupe de moins de 3 questions attend la semaine suivante. & Backend Python (e5) \\ \hline
+3 & Rédiger & Pour chaque groupe, l'IA reçoit les questions réelles et la documentation de
+l'app, et propose un sujet au format de la base. & Qwen3-4B \\ \hline
+4 & Vérifier & Contrôles automatiques : YAML valide, sujet absent de la base, réponse de
+taille raisonnable, mots-clés présents dans la réponse. & n8n (code) \\ \hline
+5 & Valider & Le brouillon est envoyé sur Telegram avec les questions d'origine et trois
+boutons. & Telegram \\ \hline
+6 & Intégrer & Les sujets validés sont ajoutés au dépôt par une pull request, puis la base est
+reconstruite et l'assistant évalué. & GitHub + scripts \\ \hline
+7 & Rendre compte & Un message résume la semaine : sujets ajoutés, score avant et après. &
+Telegram ou email \\ \hline
+\end{tabularx}
+\caption{Les étapes, ce qu'elles font et l'outil utilisé}
+\label{tab:etapes}
+\end{table}
+
+\subsection{Ce que fait l'IA, et seulement cela}
+
+L'IA générative n'intervient qu'à l'étape 3. Le guide du module le rappelle : il ne faut
+pas utiliser l'IA partout simplement parce qu'elle est disponible. Collecter, regrouper,
+vérifier et intégrer sont des opérations déterministes, plus fiables et reproductibles.
+
+Le modèle reçoit une consigne de ce type :
+
+\begin{lstlisting}
+Tu rédiges un sujet de la base de connaissances de l'assistant EquiPay.
+Questions réelles des utilisateurs : <les 12 questions du groupe>
+Documentation de l'application : <passages de equipay.md>
+Réponds uniquement à partir de la documentation. Si elle ne contient pas la réponse,
+écris « à confirmer : fonction absente de la documentation » au lieu d'inventer.
+Format : id, réponse (2 phrases max), 3 à 5 mots-clés, 8 variantes de questions
+(fautes de frappe, anglais, darija).
+\end{lstlisting}
+
+\subsection{Ce que fait l'humain}
+
+\begin{itemize}
+  \item \textbf{Valider} un brouillon correct : il est ajouté tel quel.
+  \item \textbf{Modifier} un brouillon presque juste : il corrige la réponse dans le message.
+  \item \textbf{Rejeter} un brouillon faux, ou une fonction qui n'existe pas : rien n'est
+    publié, et la question peut servir à décider d'une nouvelle fonction de l'app.
+\end{itemize}
+
+\begin{encadre}
+\textbf{Règle de conception.} Aucune réponse n'entre dans la base sans validation humaine, et
+une nouvelle version de l'assistant n'est mise en service que si son score progresse.
+\end{encadre}
+
+% =====================================================================
+\chapitre{Exemple d'exécution}
+% =====================================================================
+
+Reprenons les douze questions sur l'export en PDF. Le lundi, le validateur reçoit ce
+message sur Telegram (figure~\ref{fig:telegram}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[rectangle, rounded corners=10pt, draw=gristexte!60, line width=1pt, fill=grisfond,
+        text width=9.6cm, inner sep=12pt, align=left, font=\small] (m) {%
+    \textbf{\color{bleu}KB-Flow --- nouveau sujet proposé}\\[6pt]
+    \textbf{12 questions cette semaine}, par exemple :\\
+    \scriptsize « comment exporter mes dépenses en PDF ? » · « export pdf possible ?? » ·
+    « how do I export my expenses? »\\[6pt]
+    \small\textbf{Réponse proposée :}\\
+    \emph{« Ouvre l'activité, puis le menu et Résumé : appuie sur “Copier le résumé” pour
+    l'envoyer. L'export en PDF n'existe pas encore. »}\\[6pt]
+    \scriptsize Mots-clés : Résumé · Copier le résumé · PDF\\
+    \scriptsize Variantes : 8 générées --- Vérifications : 4/4 réussies};
+  \node[rectangle, rounded corners=5pt, draw=recevoir, fill=recevoir!10, font=\small\bfseries,
+        minimum width=2.8cm, minimum height=0.7cm] at ([xshift=-3.3cm, yshift=-0.6cm]m.south) {Valider};
+  \node[rectangle, rounded corners=5pt, draw=ambre, fill=ambre!12, font=\small\bfseries,
+        minimum width=2.8cm, minimum height=0.7cm] at ([yshift=-0.6cm]m.south) {Modifier};
+  \node[rectangle, rounded corners=5pt, draw=rembourser, fill=rembourser!10, font=\small\bfseries,
+        minimum width=2.8cm, minimum height=0.7cm] at ([xshift=3.3cm, yshift=-0.6cm]m.south) {Rejeter};
+\end{tikzpicture}
+\caption{Message de validation reçu sur Telegram (maquette)}
+\label{fig:telegram}
+\end{figure}
+
+\begin{enumerate}
+  \item Le validateur lit la réponse : elle est juste et honnête (l'export PDF n'existe pas,
+    mais « Copier le résumé » répond au besoin). Il appuie sur \textbf{Valider}.
+  \item n8n ajoute le sujet dans le fichier de la base, ouvre une pull request sur GitHub,
+    reconstruit la base et lance l'évaluation.
+  \item Il reçoit le compte rendu : « 1 sujet ajouté --- score 0,731 $\rightarrow$ 0,734 ---
+    mis en service ». (Les chiffres de cet exemple sont illustratifs.)
+  \item La semaine suivante, à « je peux exporter en PDF ? », l'assistant répond correctement.
+  \item En plus, douze personnes ont demandé l'export PDF : c'est une information utile pour
+    décider de développer cette fonction.
+\end{enumerate}
+
+% =====================================================================
+\chapitre{Les outils}
+% =====================================================================
+
+\subsection{Vue d'ensemble}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=3.4cm, inner sep=6pt, font=\small},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  \node[bloc=ambre, text width=4.0cm] (n8n) at (0,0) {\textbf{n8n}\\ \scriptsize chef d'orchestre :\\ \scriptsize déclenche et enchaîne\\ \scriptsize les 7 étapes};
+  \node[bloc=violet] (sb) at (-6,2.2) {\textbf{Supabase}\\ \scriptsize questions ratées,\\ \scriptsize avis des utilisateurs};
+  \node[bloc=bleuclair] (be) at (6,2.2) {\textbf{Backend FastAPI}\\ \scriptsize regroupement (e5)\\ \scriptsize rédaction (Qwen3-4B)};
+  \node[bloc=lagon] (tg) at (-6,-2.2) {\textbf{Telegram}\\ \scriptsize brouillons, boutons,\\ \scriptsize compte rendu};
+  \node[bloc=gristexte] (gh) at (6,-2.2) {\textbf{GitHub}\\ \scriptsize pull request,\\ \scriptsize historique des sujets};
+  \node[bloc=recevoir] (sc) at (0,-4.2) {\textbf{Scripts du projet}\\ \scriptsize build\_kb, eval\_pipeline};
+  \draw[fl=violet] (sb) -- node[et, above=2pt] {1. lecture} (n8n);
+  \draw[fl=bleuclair] (n8n) -- node[et, above=2pt] {2-3. regrouper, rédiger} (be);
+  \draw[fl=lagon] (n8n) -- node[et, below=2pt] {5. validation} (tg);
+  \draw[fl=gristexte] (n8n) -- node[et, below=2pt] {6. pull request} (gh);
+  \draw[fl=recevoir] (n8n) -- node[et, right=2pt] {6-7. base, score} (sc);
+\end{tikzpicture}}
+\caption{Les outils de KB-Flow et leur rôle}
+\label{fig:outils}
+\end{figure}
+
+\subsection{Rôle et justification de chaque outil}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{2.6cm}|Y|Y|}
+\hline
+\rowcolor{entete}\textbf{Outil} & \textbf{Rôle} & \textbf{Pourquoi ce choix} \\ \hline
+\textbf{n8n} (auto-hébergé, Docker) & Planifie le workflow chaque lundi et enchaîne les étapes &
+Open source, gratuit en local, workflow visuel facile à montrer et à reproduire ; nœuds
+prêts pour Supabase, Telegram, GitHub et HTTP \\ \hline
+\textbf{Supabase} & Source des questions ratées et des avis & Déjà utilisée par l'app ; la table
+\code{chat\_feedback} est prévue par une migration du projet \\ \hline
+\textbf{Backend FastAPI} & Deux nouvelles routes : regrouper les questions, rédiger un brouillon &
+Réutilise les modèles déjà chargés (e5, Qwen3-4B) ; aucun coût d'API \\ \hline
+\textbf{Qwen3-4B} (MLX, local) & Rédige les brouillons & Déjà affiné sur le style des réponses
+d'\equipay ; les questions des utilisateurs ne quittent pas le serveur \\ \hline
+\textbf{Telegram} (bot) & Envoie les brouillons avec des boutons et reçoit la décision & Gratuit,
+sur le téléphone, boutons intégrés ; n8n sait attendre la réponse \\ \hline
+\textbf{GitHub} & Reçoit les sujets validés sous forme de pull request & Chaque ajout est tracé et
+réversible \\ \hline
+\textbf{Scripts du projet} & Reconstruisent la base et mesurent le score & Déjà écrits et testés
+(\code{build\_kb.py}, \code{eval\_pipeline.py}) \\ \hline
+\end{tabularx}
+\caption{Les outils retenus}
+\label{tab:outils}
+\end{table}
+
+\subsection{Alternatives possibles}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.2cm}|L{4.2cm}|Y|}
+\hline
+\rowcolor{entete}\textbf{Besoin} & \textbf{Alternative} & \textbf{Pourquoi elle n'est pas retenue} \\ \hline
+Orchestration & Make, Zapier & Payants au-delà d'un petit volume, hébergés hors du projet \\ \hline
+Rédaction & API Claude ou GPT & Meilleure rédaction, mais coût par appel et questions envoyées à un
+service externe ; possible en option \\ \hline
+Validation & Email, Slack & Possibles avec n8n ; Telegram est plus rapide sur téléphone \\ \hline
+\end{tabularx}
+\caption{Alternatives étudiées}
+\label{tab:alternatives}
+\end{table}
+
+% =====================================================================
+\chapitre{Intérêt, mesure et limites}
+% =====================================================================
+
+\subsection{Ce que KB-Flow apporte}
+
+\begin{itemize}
+  \item \textbf{Il corrige le défaut principal de l'assistant :} les fonctions récentes, mal
+    couvertes par la base (37,8\,\% de réponses correctes).
+  \item \textbf{Il part des vraies questions :} leur formulation réelle (fautes, darija,
+    anglais) entre dans la base.
+  \item \textbf{Il fait gagner du temps :} valider un brouillon au lieu d'écrire un sujet.
+  \item \textbf{Il soulage le support :} chaque sujet ajouté retire une famille de questions
+    des emails.
+  \item \textbf{Il informe le produit :} les questions sur des fonctions absentes montrent
+    ce que les utilisateurs attendent.
+\end{itemize}
+
+\subsection{Comment le gain sera mesuré}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|Y|C{3.4cm}|C{3.4cm}|}
+\hline
+\rowcolor{entete}\textbf{Mesure} & \textbf{À la main} & \textbf{Avec KB-Flow} \\ \hline
+Temps pour un sujet & environ 15 min (à chronométrer) & environ 1 min (à chronométrer) \\ \hline
+Opérations manuelles par semaine & lecture, tri, écriture, scripts & une validation par sujet \\ \hline
+Part des brouillons validés sans modification & --- & à mesurer \\ \hline
+Score de l'assistant avant / après & \code{eval\_pipeline.py} & \code{eval\_pipeline.py} \\ \hline
+Questions renvoyées au support par semaine & à mesurer & doit baisser \\ \hline
+\end{tabularx}
+\caption{Mesures prévues (les durées sont des estimations à vérifier)}
+\label{tab:mesures}
+\end{table}
+
+\subsection{Limites et risques}
+
+\begin{itemize}
+  \item \textbf{Brouillon inventé :} l'IA peut décrire une fonction qui n'existe pas. Parade :
+    consigne stricte, documentation fournie, et validation humaine obligatoire.
+  \item \textbf{Questions rares :} une question posée une seule fois ne forme pas de groupe.
+    Parade : la garder d'une semaine à l'autre.
+  \item \textbf{Mauvais regroupement :} deux sujets différents peuvent être réunis. Parade : le
+    validateur voit les questions d'origine et peut rejeter.
+  \item \textbf{Ce que la base ne suffit pas à corriger :} le rapport du chatbot a montré que
+    le modèle résiste parfois au contexte. Parade : un réentraînement mensuel (environ 3\,h),
+    déclenché quand assez de sujets ont été ajoutés.
+  \item \textbf{Données à compléter :} les renvois au support doivent être enregistrés dans
+    Supabase ; aujourd'hui, seuls les avis sont prévus.
+\end{itemize}
+
+\subsection{Transfert vers d'autres contextes}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{4cm}|Y|Y|}
+\hline
+\rowcolor{entete}\textbf{Contexte} & \textbf{Ce qui reste identique} & \textbf{Ce qui change} \\ \hline
+FAQ d'un site ou d'une autre app & Toute la chaîne : collecte, regroupement, brouillon,
+validation & La documentation source et le format des fiches \\ \hline
+Service client d'une entreprise & Idem & La source : tickets du support au lieu des avis \\ \hline
+Autre langue & Idem & La consigne et la langue des variantes \\ \hline
+\end{tabularx}
+\caption{Scénarios de transfert}
+\label{tab:transfert}
+\end{table}
+
+% =====================================================================
+\chapitre{Plan de réalisation}
+% =====================================================================
+
+La réalisation se fera plus tard, en cinq étapes. Chacune peut être testée seule.
+
+\begin{enumerate}
+  \item \textbf{Préparer les données :} appliquer la migration \code{chat\_feedback} dans
+    Supabase et enregistrer les questions renvoyées au support.
+  \item \textbf{Ajouter deux routes au backend :} regrouper une liste de questions ; rédiger
+    un brouillon pour un groupe.
+  \item \textbf{Installer n8n} (Docker, sur le Mac) et créer le bot Telegram.
+  \item \textbf{Construire le workflow :} déclencheur hebdomadaire, lecture Supabase, appels au
+    backend, vérifications, message Telegram avec boutons, pull request GitHub, scripts.
+  \item \textbf{Tester et mesurer :} cas normal, brouillon faux, question rare, panne du
+    backend ; chronométrer avant / après.
+\end{enumerate}
+
+\begin{encadre}
+\textbf{Livrables visés} (guide « Automatisation ») : le rapport en 7 étapes avec un tutoriel
+reproductible, une vidéo courte de démonstration, et le workflow n8n exporté, prêt à être
+importé par un autre étudiant.
+\end{encadre}
+
+\end{document}

@@ -1,0 +1,89 @@
+% =====================================================================
+\chapitre{Étape 7 --- Réfléchir et métacogiter}\label{sec:bilan}
+% =====================================================================
+
+\subsection{Quelles hypothèses étaient incorrectes ?}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{4.4cm}|Y|}
+\hline
+\rowcolor{entete}\textbf{Hypothèse de départ} & \textbf{Ce que les mesures ont montré} \\ \hline
+« Mettre à jour la base de connaissances suffit. » & Faux : avec le bon passage dans le contexte,
+le modèle répondait encore « je n'ai pas cette information » sur les fonctions ajoutées après
+son entraînement (+0,012 seulement sans réentraînement). \\ \hline
+« La perte de validation suffit pour choisir la version. » & Faux : pour v20, elle remontait à
+mi-parcours puis retombait ; seule l'évaluation sur le vrai test a permis de trancher. \\ \hline
+« Un vote des plus proches voisins suffit pour router. » & Faux : F1 de 0,59 ; un classifieur
+dédié a été entraîné. \\ \hline
+« Le modèle d'embeddings d'origine suffit pour la recherche. » & Faux : 34\,\% de bon sujet en
+tête ; 69\,\% après affinage. \\ \hline
+« Un modèle plus gros serait nécessaire. » & Non : un modèle de 4 milliards de paramètres,
+entouré d'un pipeline, répond en 1,5\,s sur un Mac avec 87\,\% de réponses correctes sur les
+fonctions d'origine. \\ \hline
+\end{tabularx}
+\caption{Hypothèses de départ et résultats}
+\label{tab:hypotheses}
+\end{table}
+
+\subsection{Qu'avons-nous appris ?}
+
+\begin{itemize}
+  \item Un modèle affiné garde ce qu'il a appris : ni la base ni le prompt ne suffisent à le
+    corriger quand l'application évolue.
+  \item Ce qui peut être décidé sans génération doit l'être : les soldes, le refus et le
+    renvoi au support sont fiables parce qu'ils ne passent pas par le modèle.
+  \item Chaque changement doit être mesuré sur le même test : plusieurs idées intuitives
+    (seuil de support, nouveau modèle de recherche entraîné en novembre) ont été écartées
+    parce qu'elles faisaient baisser le score.
+\end{itemize}
+
+\subsection{Quelles décisions modifierions-nous ?}
+
+\begin{itemize}
+  \item Rédiger la base de connaissances complète \emph{avant} le premier affinage, pour ne pas
+    apprendre au modèle des réponses « support » devenues fausses.
+  \item Évaluer chaque point de contrôle sur le vrai test dès le début, plutôt que sur la
+    seule perte de validation.
+  \item Prévoir dès le départ le recueil des avis des utilisateurs, pour construire le jeu de
+    test à partir de vraies questions.
+\end{itemize}
+
+\subsection{Quelles tâches doivent rester sous contrôle humain ?}
+
+\begin{itemize}
+  \item \textbf{Le contenu de la base :} chaque réponse est vérifiée dans le code de
+    l'application avant d'être ajoutée.
+  \item \textbf{La mise en service d'une version :} décidée au vu des scores, jamais
+    automatiquement.
+  \item \textbf{Les demandes du support :} compte, paiement, mot de passe, litiges entre
+    membres.
+  \item \textbf{La lecture des avis négatifs :} pour corriger la base et enrichir le test.
+  \item \textbf{Les données des utilisateurs :} l'assistant les lit mais ne les modifie jamais.
+\end{itemize}
+
+\subsection{Perspectives d'évolution}
+
+\begin{enumerate}
+  \item Réentraîner sur deux époques, ou repartir du modèle de base, pour lever le réflexe
+    « support » sur les nouvelles fonctions (37,8\,\% de réponses correctes aujourd'hui).
+  \item Améliorer la recherche (69\,\% de bon sujet en tête) en réentraînant le modèle e5 sur
+    les 271 sujets.
+  \item Utiliser les avis des utilisateurs pour enrichir automatiquement les jeux
+    d'entraînement et de test.
+  \item Répondre dans la langue de l'application (anglais, allemand, espagnol, arabe).
+  \item Déployer le backend sur un serveur GPU public pour ouvrir l'assistant à tous les
+    utilisateurs.
+  \item Confirmer l'adresse du support : \code{support@equipay.app} est provisoire.
+  \item Étendre les actions sur le compte : ajouter une dépense ponctuelle dans un voyage ou
+    dans le budget, marquer une charge comme payée, et reconnaître ces demandes en anglais et
+    en darija (aujourd'hui, seulement en français).
+\end{enumerate}
+
+\begin{encadre}
+\textbf{Conclusion.} L'assistant d'\equipay répond correctement à 87,4\,\% des questions sur
+les fonctions d'origine, refuse 96,2\,\% des questions hors sujet et calcule les soldes au lieu de
+les générer. Sa principale limite, les fonctions ajoutées en novembre, est
+identifiée, mesurée et dispose d'une piste de correction chiffrée.
+\end{encadre}

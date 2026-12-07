@@ -1,0 +1,290 @@
+# Onglet Budget : budget personnel (salaire, charges fixes, catégories, objectifs d'épargne).
+# Vérifié dans mobile/lib/screens/budget/ et supabase/migrations/20261030000000_budget.sql.
+category: budget
+topics:
+- id: onglet_budget
+  answer: 'L''onglet Budget sert à gérer ton argent personnel chaque mois : ton salaire et tes revenus, tes charges
+    fixes (loyer, factures, abonnements), tes dépenses par catégorie et ce qu''il te reste à vivre. Il est indépendant
+    des activités partagées avec tes amis.'
+  keywords:
+  - Budget
+  - salaire
+  - charges fixes
+  - reste à vivre
+  questions:
+  - C'est quoi l'onglet Budget ?
+  - À quoi sert le budget dans EquiPay ?
+  - L'onglet Budget sert à quoi exactement ?
+  - Je peux gérer mon argent perso avec EquiPay ?
+  - EquiPay peut m'aider à gérer mon salaire ?
+  - Il y a une gestion de budget personnel ?
+  - What is the Budget tab for?
+  - Chno howa l'onglet Budget ?
+  - Comment suivre mes finances du mois dans l'app ?
+  - Je peux faire mon budget mensuel dans EquiPay ?
+- id: creer_budget
+  answer: Ouvre l'onglet Budget et connecte-toi si besoin. La première fois, indique ton salaire net mensuel et
+    ton jour de paie, puis appuie sur « Créer mon budget ». EquiPay calcule ensuite ce qu'il te reste à vivre et
+    te rappelle ce qu'il faut payer.
+  keywords:
+  - salaire net
+  - jour de paie
+  - Créer mon budget
+  questions:
+  - Comment créer mon budget ?
+  - Comment commencer mon budget ?
+  - Comment configurer le budget la première fois ?
+  - Où je mets mon salaire ?
+  - Comment indiquer mon salaire mensuel ?
+  - Je veux renseigner mon jour de paie
+  - How do I set up my budget?
+  - Kifach ndir budget dyali ?
+  - Comment démarrer la gestion de mon salaire ?
+  - Par quoi je commence dans l'onglet Budget ?
+- id: reste_a_vivre
+  answer: 'Le reste à vivre est ce qu''il te reste pour le mois : tes revenus moins tes charges fixes et tes dépenses
+    déjà notées. EquiPay l''affiche aussi en montant par jour jusqu''à la fin du mois, et indique ce qui reste à
+    recevoir ou à payer.'
+  keywords:
+  - reste à vivre
+  - revenus
+  - charges fixes
+  - par jour
+  questions:
+  - C'est quoi le reste à vivre ?
+  - Que veut dire « Reste à vivre » ?
+  - Comment est calculé le reste à vivre ?
+  - Combien il me reste pour le mois, c'est où ?
+  - Le montant par jour dans le budget, ça veut dire quoi ?
+  - What does remaining budget mean?
+  - Le reste à vivre prend en compte quoi ?
+  - Pourquoi mon reste à vivre a baissé ?
+  - Chno ma3na reste à vivre ?
+- id: charges_fixes
+  answer: 'Dans l''onglet Budget, ouvre « Charges et revenus » puis ajoute une charge fixe : un nom (loyer, internet,
+    Netflix…), un montant et le jour où tu la paies. Elle revient automatiquement chaque mois et tu es prévenu 2
+    jours avant de la payer.'
+  keywords:
+  - Charges et revenus
+  - charge fixe
+  - chaque mois
+  - 2 jours avant
+  questions:
+  - Comment ajouter une charge fixe ?
+  - Comment noter mon loyer qui revient chaque mois ?
+  - Je peux programmer le loyer chaque mois ?
+  - Comment créer une dépense récurrente dans mon budget ?
+  - Comment ajouter mon abonnement Netflix au budget ?
+  - Comment enregistrer mes factures mensuelles ?
+  - Comment ajouter une dépense qui revient tous les mois ?
+  - How do I add a recurring bill?
+  - Kifach nzid le loyer kol chhar ?
+  - Où je mets mes charges mensuelles ?
+- id: revenus_recurrents
+  answer: 'Dans « Charges et revenus », ajoute un revenu qui revient chaque mois : salaire, loyer perçu, pension
+    ou aide, avec son montant et son jour de réception. Il est compté automatiquement dans les revenus du mois.'
+  keywords:
+  - Charges et revenus
+  - revenu
+  - chaque mois
+  questions:
+  - Comment ajouter un revenu qui revient chaque mois ?
+  - J'ai un deuxième salaire, comment l'ajouter ?
+  - Comment noter le loyer que je perçois ?
+  - Comment ajouter une pension mensuelle au budget ?
+  - Je reçois une aide chaque mois, je la mets où ?
+  - Comment déclarer un revenu récurrent ?
+  - How do I add monthly income?
+  - Où ajouter mes revenus fixes ?
+- id: ajouter_mouvement
+  answer: 'Dans l''onglet Budget, appuie sur « Ajouter » : choisis « Nouvelle dépense » ou « Nouveau revenu », indique
+    le montant, la catégorie et un libellé facultatif (par exemple « Courses Marjane »). Le mouvement apparaît dans
+    la liste du mois.'
+  keywords:
+  - Ajouter
+  - Nouvelle dépense
+  - Nouveau revenu
+  - catégorie
+  questions:
+  - Comment noter une dépense dans mon budget ?
+  - Comment ajouter une dépense personnelle ?
+  - Comment ajouter un revenu exceptionnel ?
+  - J'ai reçu une prime, je la note où ?
+  - Comment enregistrer mes courses dans le budget ?
+  - Comment ajouter un mouvement au budget ?
+  - How do I log a personal expense?
+  - Kifach nsejjel masrouf dyali f budget ?
+  - Je viens de payer le coiffeur, comment je le note ?
+- id: categories_budget
+  answer: 'Les dépenses du budget sont rangées par catégorie : Logement, Courses, Transport, Factures, Abonnements,
+    Santé, Restaurants, Loisirs, Shopping, Éducation, Famille, Épargne et Autre. Les revenus : Salaire, Prime, Freelance,
+    Loyer perçu, Aides et Autre revenu.'
+  keywords:
+  - Logement
+  - Courses
+  - Transport
+  - Salaire
+  - Freelance
+  questions:
+  - Quelles sont les catégories du budget ?
+  - Je peux classer mes dépenses par catégorie ?
+  - Quelles catégories de dépenses existent ?
+  - Il y a une catégorie Santé ?
+  - Quels types de revenus je peux choisir ?
+  - L'app fait des graphiques par catégorie ?
+  - Which budget categories are available?
+  - Je peux créer ma propre catégorie ?
+  - Les dépenses sont rangées comment dans le budget ?
+- id: marquer_paye
+  answer: 'Chaque charge fixe et chaque revenu du mois apparaît avec sa date prévue. Une fois payé ou reçu, appuie
+    sur « Marquer payé » ou « Marquer reçu » : le montant est compté dans le mois et le reste à vivre se met à jour.'
+  keywords:
+  - Marquer payé
+  - Marquer reçu
+  - reste à vivre
+  questions:
+  - Comment indiquer que j'ai payé mon loyer ?
+  - Comment marquer une charge comme payée ?
+  - Mon salaire est arrivé, je fais quoi dans l'app ?
+  - Comment marquer mon salaire comme reçu ?
+  - Le bouton « Marquer payé » sert à quoi ?
+  - J'ai réglé ma facture, comment le dire à l'app ?
+  - How do I mark a bill as paid?
+  - Khlesst la facture, kifach ngoulha l'app ?
+- id: budget_categorie
+  answer: À partir de l'offre Plus, touche une catégorie dans l'onglet Budget pour fixer un montant maximum par
+    mois. Tu es prévenu quand tu atteins 80 % de ce budget, puis quand tu le dépasses. Tu peux le retirer à tout
+    moment.
+  keywords:
+  - offre Plus
+  - maximum
+  - 80 %
+  - dépasses
+  questions:
+  - Comment fixer un budget maximum par catégorie ?
+  - L'app m'alerte si je dépasse mon budget ?
+  - Je peux limiter mes dépenses restaurant chaque mois ?
+  - Comment mettre une limite sur une catégorie ?
+  - Je suis prévenu quand je dépense trop ?
+  - Comment être alerté avant de dépasser mon budget courses ?
+  - Can I set a monthly limit per category?
+  - Pourquoi je ne peux pas fixer de budget par catégorie ?
+  - C'est quoi l'alerte à 80 % ?
+- id: objectifs_epargne
+  answer: 'À partir de l''offre Plus, crée un objectif d''épargne dans l''onglet Budget : un nom (par exemple «
+    Vacances d''été »), un montant à atteindre et une échéance facultative. Appuie sur « Ajouter à l''épargne »
+    pour suivre ta progression jusqu''à l''objectif atteint.'
+  keywords:
+  - objectif d'épargne
+  - offre Plus
+  - montant à atteindre
+  - Ajouter à l'épargne
+  questions:
+  - Comment créer un objectif d'épargne ?
+  - Je peux économiser pour mes vacances avec l'app ?
+  - Comment suivre mon épargne ?
+  - Comment ajouter de l'argent à mon objectif ?
+  - Il y a une tirelire dans EquiPay ?
+  - Je veux mettre de côté pour un nouveau téléphone
+  - How do I create a savings goal?
+  - Kifach nwejjed flous l'vacances f l'app ?
+  - Les objectifs d'épargne sont gratuits ?
+- id: historique_budget
+  answer: L'historique du budget montre tes mois précédents. Avec l'offre Gratuite, EquiPay garde les 3 derniers
+    mois ; à partir de l'offre Plus, tout ton historique reste disponible.
+  keywords:
+  - historique
+  - 3 derniers mois
+  - offre Plus
+  questions:
+  - Je peux voir mon budget des mois précédents ?
+  - Où est l'historique du budget ?
+  - Combien de mois de budget sont gardés ?
+  - Pourquoi je ne vois plus mon budget d'il y a 6 mois ?
+  - Comment revoir mes dépenses du mois dernier ?
+  - Is my budget history kept?
+  - L'historique du budget est limité ?
+  - Je retrouve mes anciens mois de budget ?
+- id: rappels_budget
+  answer: 'EquiPay t''envoie des rappels pour ton budget : une notification 2 jours avant chaque charge à payer,
+    et une le jour de paie pour marquer ton salaire comme reçu. Tu peux les activer ou les couper dans les réglages
+    du budget, section « Rappels ».'
+  keywords:
+  - rappels
+  - 2 jours avant
+  - jour de paie
+  - Rappels
+  questions:
+  - L'app envoie des rappels de paiement ?
+  - Je serai prévenu avant de payer mon loyer ?
+  - Comment activer les rappels du budget ?
+  - Comment désactiver les rappels de charges ?
+  - C'est quoi la notification « Jour de paie » ?
+  - Pourquoi je reçois « À payer bientôt » ?
+  - Do I get payment reminders?
+  - L'app me rappelle mes factures ?
+- id: budget_prive
+  answer: 'Ton budget est personnel et privé : seul toi le vois. Il n''est jamais partagé avec les membres de tes
+    activités, contrairement aux dépenses d''une activité.'
+  keywords:
+  - personnel
+  - privé
+  - jamais partagé
+  questions:
+  - Mes amis voient mon budget ?
+  - Le budget est partagé avec les autres membres ?
+  - Qui peut voir mon salaire dans l'app ?
+  - Mon budget est privé ?
+  - Les membres de mon voyage voient mes dépenses perso ?
+  - Is my budget private?
+  - Wach sohabi kayshoufo budget dyali ?
+  - Mon salaire est visible par quelqu'un ?
+- id: budget_vs_activite
+  answer: 'Les activités servent à partager des dépenses avec d''autres personnes et à calculer qui doit combien.
+    Le Budget sert à suivre ton argent à toi. Il n''y a pas de budget maximum pour une activité partagée : les limites
+    par catégorie existent seulement dans ton Budget.'
+  keywords:
+  - activités
+  - partager
+  - Budget
+  - budget maximum
+  questions:
+  - Quelle différence entre le Budget et une activité ?
+  - Comment fixer un budget maximum pour l'activité ?
+  - Je peux mettre un budget pour mon voyage entre amis ?
+  - Les dépenses d'une activité vont dans mon budget ?
+  - Pourquoi mes dépenses de voyage ne sont pas dans le budget ?
+  - Budget or activity, which one should I use?
+  - Je dois utiliser le Budget ou une activité pour la coloc ?
+  - Il y a une limite de dépenses pour un groupe ?
+- id: desactiver_charge
+  answer: Ouvre « Charges et revenus », touche la charge ou le revenu concerné et désactive l'interrupteur « Active
+    » s'il ne revient plus. L'historique des mois passés est gardé.
+  keywords:
+  - Charges et revenus
+  - Active
+  - historique
+  questions:
+  - Comment arrêter une charge fixe ?
+  - J'ai résilié mon abonnement, comment l'enlever du budget ?
+  - Comment désactiver un revenu récurrent ?
+  - Je ne paie plus ce loyer, je fais quoi ?
+  - Comment supprimer une charge mensuelle ?
+  - How do I stop a recurring bill?
+  - Comment modifier le montant de mon loyer ?
+  - Ma facture internet a changé, comment la modifier ?
+- id: budget_deconnecte
+  answer: 'Le budget est lié à ton compte : sans être connecté, l''onglet Budget affiche « Connecte-toi pour gérer
+    ton budget ». Connecte-toi dans l''onglet Profil pour le créer et le retrouver sur tous tes téléphones.'
+  keywords:
+  - Connecte-toi pour gérer ton budget
+  - Profil
+  questions:
+  - Pourquoi le budget me demande de me connecter ?
+  - Je peux utiliser le budget sans compte ?
+  - L'onglet Budget affiche « Connecte-toi », c'est normal ?
+  - Mon budget est sauvegardé si je change de téléphone ?
+  - Le budget marche sans connexion à un compte ?
+  - Do I need an account for the budget?
+  - Budget bla compte, wach ymken ?
+  - Mon budget est enregistré où ?

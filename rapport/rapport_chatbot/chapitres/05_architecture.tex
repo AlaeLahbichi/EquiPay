@@ -1,0 +1,351 @@
+% =====================================================================
+\chapitre{Étape 3 --- Structurer la solution}\label{sec:architecture}
+% =====================================================================
+
+\subsection{Architecture globale}
+
+L'assistant est réparti sur trois composants : l'application mobile, qui affiche la
+conversation ; le backend d'IA, qui décide et génère la réponse ; Supabase, qui fournit les
+données de l'utilisateur et garde l'historique et les avis
+(figure~\ref{fig:architecture}).
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=4.0cm, inner sep=7pt, font=\small},
+  mod/.style={rectangle, rounded corners=3pt, draw=orange!70!black, fill=white, align=center,
+              text width=4.3cm, inner sep=3pt, font=\scriptsize},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  \node[bloc=lagon] (app) at (0,-0.4) {\textbf{Application mobile}\\[2pt] Flutter (iOS, Android)\\[4pt]
+     \scriptsize écran Support · historique\\ \scriptsize boutons d'avis · « Réessayer »};
+  % Backend
+  \draw[rounded corners=6pt, draw=orange, line width=1pt, fill=orangeclair!35] (4.6,2.8) rectangle (10.4,-4.1);
+  \node[font=\small\bfseries, align=center] at (7.5,2.25) {Backend d'IA --- FastAPI\\[-1pt] \scriptsize Mac M3 Pro, MLX};
+  \node[mod] (m1) at (7.5,1.25) {\textbf{Routes} /chat, /chat/stream, /chat/feedback};
+  \node[mod] (m2) at (7.5,0.35) {\textbf{Soldes} (user\_data.py)};
+  \node[mod] (m3) at (7.5,-0.55) {\textbf{Routeur} e5-small, 3 classes};
+  \node[mod] (m4) at (7.5,-1.55) {\textbf{Recherche} e5-small affiné\\ base de 271 sujets};
+  \node[mod] (m5) at (7.5,-2.85) {\textbf{Qwen3-4B + LoRA v20}\\ 4 bits, une génération à la fois};
+  \node[bloc=violet] (sb) at (14.6,0.6) {\textbf{Supabase}\\[2pt] \scriptsize PostgreSQL + RLS\\
+     \scriptsize activités, soldes, profils\\ \scriptsize historique, avis};
+  \node[bloc=recevoir] (ml) at (14.6,-3.0) {\textbf{Entraînement local}\\[2pt] \scriptsize scripts ml/scripts\\
+     \scriptsize GPU du Mac (MLX, MPS)};
+  \draw[fl=lagon] (2.35,0.0) -- node[et, above=2pt] {question + 6 messages} (4.6,0.0);
+  \draw[fl=lagon] (4.6,-0.8) -- node[et, below=2pt] {réponse mot par mot} (2.35,-0.8);
+  \draw[fl=violet] (10.4,0.6) -- node[et, above=2pt] {jeton de l'utilisateur} (sb.west);
+  \draw[fl=recevoir] (ml.west) -- node[et, above=2pt] {modèles, base} (10.4,-3.0);
+\end{tikzpicture}}
+\caption{Architecture globale de l'assistant}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Stratégie de génération : le pipeline de décision}
+
+Chaque question suit le pipeline de la figure~\ref{fig:pipeline}. Les cas sûrs sont
+traités \textbf{sans génération}, par des textes fixes ou par un calcul : ils ne peuvent
+donc pas être inventés. Seules les questions dans le sujet atteignent le modèle de langue,
+et toujours avec des passages vérifiés.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.9\textwidth}{!}{%
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=4.6cm, inner sep=6pt, font=\small},
+  dec/.style={diamond, aspect=2.4, draw=bleu, line width=1pt, fill=bleu!5, align=center,
+              font=\small, inner sep=1pt},
+  fixe/.style={rectangle, rounded corners=5pt, draw=gristexte, line width=0.9pt, fill=grisfond,
+               align=center, text width=4.2cm, inner sep=6pt, font=\small},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  \node[bloc=lagon] (q) at (0,0) {\textbf{Question}\\ \scriptsize + 6 derniers messages};
+  \node[dec] (d1) at (0,-2.1) {Question sur\\ son compte ?};
+  \node[dec] (d0) at (6.6,-2.1) {Connecté ?};
+  \node[fixe] (s1) at (6.6,-4.5) {\textbf{Soldes, voyages, budget}\\ \scriptsize calcul depuis Supabase\\ \scriptsize + boutons d'action};
+  \node[fixe] (s0) at (12.2,-2.1) {\textbf{« Connecte-toi »}\\ \scriptsize texte fixe};
+  \node[dec] (d2) at (0,-4.9) {Hors sujet ?\\ \scriptsize $p \geq 0{,}77$};
+  \node[fixe] (s2) at (6.6,-6.9) {\textbf{Refus poli}\\ \scriptsize texte fixe};
+  \node[bloc=bleuclair] (r) at (0,-7.6) {\textbf{Recherche (RAG)}\\ \scriptsize 3 passages vérifiés};
+  \node[bloc=orange] (g) at (0,-9.6) {\textbf{Génération Qwen3-4B v20}\\ \scriptsize passages + historique};
+  \node[dec] (d3) at (0,-11.9) {Réponse « je n'ai pas\\ cette information » ?};
+  \node[fixe] (s3) at (7.2,-11.9) {\textbf{Filet de sécurité}\\ \scriptsize passage vérifié si sujet sûr\\ \scriptsize (note $\geq 0{,}68$), sinon support};
+  \node[bloc=lagon] (rep) at (0,-14.3) {\textbf{Réponse affichée mot par mot}};
+
+  \draw[fl=gristexte] (q) -- (d1);
+  \draw[fl=gristexte] (d1) -- node[et, above=2pt] {oui} (d0);
+  \draw[fl=gristexte] (d0) -- node[et, right=2pt] {oui} (s1);
+  \draw[fl=gristexte] (d0) -- node[et, above=2pt] {non} (s0);
+  \draw[fl=gristexte] (d1) -- node[et, right=2pt] {non} (d2);
+  \draw[fl=gristexte] (d2) |- node[et, pos=0.75, above=2pt] {oui} (s2);
+  \draw[fl=gristexte] (d2) -- node[et, right=2pt] {non} (r);
+  \draw[fl=gristexte] (r) -- (g);
+  \draw[fl=gristexte] (g) -- (d3);
+  \draw[fl=gristexte] (d3) -- node[et, above=2pt] {oui} (s3);
+  \draw[fl=gristexte] (d3) -- node[et, right=2pt] {non} (rep);
+  \draw[fl=gristexte] (s3) |- (rep);
+\end{tikzpicture}}
+\caption{Pipeline de décision de l'assistant pour une question}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Assistant connecté au compte : voyages, budget et charges mensuelles}
+
+En plus des questions d'usage, l'assistant répond, pour un utilisateur connecté, à des
+demandes sur \textbf{son propre compte}. Le module \code{user\_actions.py} reconnaît la
+demande par des règles (mots-clés normalisés, sans accents), lit les données dans Supabase
+avec le jeton de l'utilisateur, puis calcule la réponse. Comme pour les soldes, \textbf{le
+modèle de langue n'intervient pas} : aucun montant, aucun nom de voyage ne peut être inventé
+(tableau~\ref{tab:actions_compte}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.4cm}|Y|L{3.2cm}|}
+\hline
+\rowcolor{entete}\textbf{Exemple de demande} & \textbf{Réponse calculée} & \textbf{Bouton (action)} \\ \hline
+« Liste mes voyages » & Voyages en cours : type, lieu, dates, nombre de membres, total, solde
+de l'utilisateur ; nombre d'activités archivées & \code{open\_activity} pour chaque voyage \\ \hline
+« Les partenaires et les dépenses de Marrakech » & Fiche du voyage : participants et rôles, total
+et nombre de dépenses, part et solde, remboursements, 5 dernières dépenses & \code{open\_activity} \\ \hline
+« Ouvre Marrakech », « ouvre-le » & Voyage reconnu dans la question ou dans les derniers messages ;
+la page s'ouvre aussitôt & \code{open\_activity} (automatique) \\ \hline
+« Mes dépenses de ce mois-ci » & Revenus reçus et à venir, dépenses, charges pas encore payées,
+reste à vivre, catégories avec leur plafond, prochaines charges & \code{open\_budget} \\ \hline
+« Ajoute Netflix 65 MAD chaque mois le 5 » & Lecture du nom, du montant, du jour, du type
+(charge ou revenu) et de la catégorie ; proposition à confirmer & \code{add\_recurring} \\ \hline
+\end{tabularx}
+\caption{Demandes sur le compte traitées sans génération}
+\label{tab:actions_compte}
+\end{table}
+
+\paragraph{Actions.} La réponse est suivie d'actions que l'application affiche en boutons
+sous la bulle. Dans le flux NDJSON, une action est une ligne à part, par exemple
+\code{\{"action": \{"type": "open\_activity", "id": "…", "name": "Marrakech", "auto": true\}\}} ;
+le texte enregistré dans l'historique ne contient que la réponse.
+
+\paragraph{Confirmation avant tout ajout.} L'assistant \textbf{ne modifie jamais les données
+lui-même}. Pour une charge mensuelle, il propose une carte (nom, montant, jour, catégorie) avec
+le bouton « Ajouter au budget ». C'est l'application qui enregistre la charge dans
+\code{budget\_recurring}, au nom de l'utilisateur, seulement s'il touche ce bouton ; l'onglet
+Budget se met alors à jour. Une lecture erronée de la phrase reste donc sans conséquence.
+
+\paragraph{Repli.} Si le voyage n'est pas reconnu et que la question ne parle pas de voyage
+(« combien de dépenses au maximum ? »), la question continue vers l'assistant général ; si
+elle parle d'un voyage sans le nommer, l'assistant propose de choisir parmi les voyages en
+cours. Si Supabase est injoignable, la question est aussi traitée par l'assistant général.
+
+\subsection{Gestion du contexte : recherche des passages (RAG) et mémoire}
+
+La recherche transforme la question en vecteur avec le modèle e5-small affiné, puis la
+compare aux réponses des 271 sujets et au document de référence
+(figure~\ref{fig:rag}). Les trois sujets les mieux notés forment le contexte, complété par
+un passage du document de référence s'il est très proche (similarité $\geq 0{,}9$). Pour une
+question de suivi (« et pour la quitter ? »), la recherche est refaite avec la question
+précédente et le meilleur des deux résultats est gardé ; les six derniers messages sont
+ensuite donnés au modèle avec les passages.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=3.0cm, inner sep=6pt, font=\small},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  \node[bloc=lagon] (q) at (0,0) {Question\\ \scriptsize « Can I scan\\ \scriptsize a receipt? »};
+  \node[bloc=bleuclair] (e) at (4,0) {Encodeur\\ e5-small affiné\\ \scriptsize vecteur de 384 valeurs};
+  \node[bloc=violet] (s) at (8,0) {Similarité avec\\ les 271 réponses\\ \scriptsize + le document};
+  \node[bloc=orange] (c) at (12.2,0) {Contexte\\ \scriptsize 1. scanner\_recu (0,48)\\ \scriptsize 2. ia\_connexion\_quota\\ \scriptsize 3. recus\_prives};
+  \node[bloc=gristexte] (p) at (16.2,0) {Prompt\\ \scriptsize consigne système\\ \scriptsize + passages\\ \scriptsize + historique};
+  \draw[fl=gristexte] (q) -- (e);
+  \draw[fl=gristexte] (e) -- (s);
+  \draw[fl=gristexte] (s) -- node[et, above=2pt] {3 meilleurs} (c);
+  \draw[fl=gristexte] (c) -- (p);
+\end{tikzpicture}}
+\caption{Recherche des passages : exemple réel avec la base de novembre}
+\label{fig:rag}
+\end{figure}
+
+Le prompt donné au modèle contient le rôle de l'assistant, puis les passages, introduits
+par une consigne stricte :
+
+\begin{lstlisting}
+Informations EquiPay vérifiées (réponds uniquement à partir d'elles ; si elles ne
+contiennent pas la réponse, redirige vers le support) :
+- Dans une activité, appuie sur « Ajouter une dépense » puis « Scanner un reçu » ...
+- Le scan de tickets et « Décrire la dépense » demandent d'être connecté ...
+- Les photos de reçus et de devis sont privées ...
+\end{lstlisting}
+
+\subsection{Interactions entre la plateforme et le chatbot}
+
+La figure~\ref{fig:sequence} montre l'échange pour une question posée en streaming. Le
+premier mot s'affiche dès qu'il est généré, sans attendre la fin de la réponse.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  act/.style={rectangle, rounded corners=4pt, draw=#1, line width=1pt, fill=#1!8, align=center,
+              text width=2.6cm, inner sep=5pt, font=\small\bfseries},
+  msg/.style={-{Latex[length=2.2mm]}, line width=0.8pt, draw=black!70},
+  rep/.style={-{Latex[length=2.2mm]}, line width=0.8pt, draw=black!55, dashed},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  \node[act=lagon] (a) at (0,0) {Application};
+  \node[act=orange] (b) at (4.8,0) {API FastAPI};
+  \node[act=violet] (s) at (9.6,0) {Supabase};
+  \node[act=orange] (m) at (14.4,0) {Modèle v20};
+  \foreach \n in {a,b,s,m} \draw[gristexte, dashed] (\n.south) -- ++(0,-8.4);
+  \draw[msg] (0,-1.1) -- node[et, above=1pt] {POST /chat/stream\\ question, 6 messages, jeton} (4.8,-1.1);
+  \draw[msg] (4.8,-1.9) -- node[et, above=1pt] {si compte : voyages, budget} (9.6,-1.9);
+  \draw[rep] (9.6,-2.6) -- node[et, above=1pt] {données de l'utilisateur (RLS)} (4.8,-2.6);
+  \node[et, text width=3.0cm, draw=gristexte!60, rounded corners=2pt, fill=grisfond] at (4.8,-3.6) {routeur + recherche\\ (quelques ms)};
+  \draw[msg] (4.8,-4.6) -- node[et, above=1pt] {prompt : passages + historique} (14.4,-4.6);
+  \draw[rep] (14.4,-5.4) -- node[et, above=1pt] {mots générés un par un} (4.8,-5.4);
+  \draw[rep] (4.8,-6.0) -- node[et, above=1pt] {une ligne « delta » par morceau} (0,-6.0);
+  \draw[rep] (4.8,-6.8) -- node[et, above=1pt] {lignes « action », puis « done »} (0,-6.8);
+  \draw[msg] (0,-7.6) -- node[et, above=1pt] {POST /chat/feedback} (4.8,-7.6);
+  \draw[msg] (4.8,-8.2) -- node[et, above=1pt] {avis enregistré} (9.6,-8.2);
+\end{tikzpicture}}
+\caption{Diagramme de séquence d'une question en streaming}
+\label{fig:sequence}
+\end{figure}
+
+\subsection{Prototypes et évolution du chatbot}
+
+Le chatbot a évolué en plusieurs prototypes, chacun mesuré avant d'être gardé
+(tableau~\ref{tab:prototypes}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{2.6cm}|Y|L{3.3cm}|}
+\hline
+\rowcolor{entete}\textbf{Prototype} & \textbf{Ce qui change} & \textbf{Résultat} \\ \hline
+Modèles de base & Qwen2.5-1.5B, Llama-3.2-3B, Ministral-3-3B et Qwen3-4B sans affinage &
+Scores de 0,24 à 0,30 \\ \hline
+v5 à v7 & Premiers affinages LoRA ; Qwen3-4B retenu & 0,803 (jeu v1) \\ \hline
+v16 & LoRA sur les 36 couches, 5 époques, jeu de données v2 (196 sujets) & 0,770 (test d'oct.) \\ \hline
+v16 + pipeline & Routeur, RAG, mémoire, soldes, streaming & 0,783 \\ \hline
+v18 & Réentraînement avec contexte (RAFT) sur le Mac & \textbf{0,794} (test d'oct.) \\ \hline
+v19 & Base enrichie à 271 sujets, 400 itérations & 0,690 (test de nov.) \\ \hline
+v19 + filet & Passage vérifié quand le modèle dit ne pas savoir & 0,705 \\ \hline
+\textbf{v20} & Une époque complète (1\,200 itérations) & \textbf{0,731} (test de nov.) \\ \hline
+v20 + compte & Voyages, détail d'un voyage, ouverture de sa page, budget du mois, charges
+mensuelles (règles + Supabase, sans génération) & Score inchangé ; 10 tests dédiés \\ \hline
+\end{tabularx}
+\caption{Prototypes successifs de l'assistant}
+\label{tab:prototypes}
+\end{table}
+
+\subsection{Chaîne d'entraînement}
+
+Toutes les versions depuis v18 sont entraînées en local sur le GPU du Mac M3 Pro, avec la
+chaîne de la figure~\ref{fig:entrainement}. Une nouvelle version n'est mise en service que
+si son score sur le test progresse.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=2.9cm, inner sep=5pt, font=\small},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  \node[bloc=gristexte] (src) at (0,0) {\textbf{Sources}\\ \scriptsize topics/*.yaml\\ \scriptsize equipay.md};
+  \node[bloc=lagon] (ds) at (3.9,0) {\textbf{build\_dataset}\\ \scriptsize train / valid / test};
+  \node[bloc=bleuclair] (kb) at (7.8,1.3) {\textbf{build\_kb}\\ \scriptsize base + seuils};
+  \node[bloc=bleuclair] (rt) at (7.8,-1.3) {\textbf{train\_retriever}\\ \textbf{train\_router}};
+  \node[bloc=violet] (raft) at (11.7,0) {\textbf{build\_rag\_dataset}\\ \scriptsize 4\,512 exemples};
+  \node[bloc=orange] (lora) at (15.6,0) {\textbf{LoRA (MLX)}\\ \scriptsize 16 couches, lr $2\cdot10^{-5}$\\ \scriptsize 1\,200 itérations};
+  \node[bloc=recevoir] (ev) at (15.6,-2.8) {\textbf{eval\_pipeline}\\ \scriptsize 939 questions};
+  \node[bloc=lagon] (prod) at (11.7,-2.8) {\textbf{Mise en service}\\ \scriptsize si le score progresse};
+  \draw[fl=gristexte] (src) -- (ds);
+  \draw[fl=gristexte] (ds) -- (kb);
+  \draw[fl=gristexte] (ds) -- (rt);
+  \draw[fl=gristexte] (kb) -- (raft);
+  \draw[fl=gristexte] (rt) -- (raft);
+  \draw[fl=gristexte] (raft) -- (lora);
+  \draw[fl=gristexte] (lora) -- node[et, right=2pt] {fusion} (ev);
+  \draw[fl=gristexte] (ev) -- (prod);
+\end{tikzpicture}}
+\caption{Chaîne d'entraînement et de mise en service}
+\label{fig:entrainement}
+\end{figure}
+
+Le jeu d'entraînement suit la méthode RAFT : chaque question est accompagnée de trois
+passages, dont le bon dans 90\,\% des cas (dans les 10\,\% restants, le modèle apprend à
+renvoyer au support), et 25\,\% des exemples sont précédés d'un échange pour apprendre la
+mémoire. Chaque question apparaît sous trois formes : l'originale et deux variantes écrites
+« comme sur un téléphone ».
+
+\subsection{Décisions techniques}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{2.4cm}|L{4.0cm}|Y|}
+\hline
+\rowcolor{entete}\textbf{Choix} & \textbf{Option retenue} & \textbf{Justification} \\ \hline
+Modèle de langue & Qwen3-4B-Instruct-2507 + LoRA & Meilleur des 4 modèles ouverts comparés ; tient en
+4 bits dans les 18\,Go du Mac \\ \hline
+Génération & RAG + entraînement RAFT & Le modèle s'appuie sur la base au lieu de sa mémoire ;
+la base se met à jour sans tout réécrire \\ \hline
+Recherche & e5-small affiné par apprentissage contrastif & Bon sujet en tête : 34\,\% avec le modèle d'origine,
+69\,\% après affinage (validation) \\ \hline
+Routeur & Classifieur e5-small, 3 classes & Le vote des plus proches voisins plafonnait à 0,59
+de F1 ; seuils réglés pour une précision $\geq 90$\,\% \\ \hline
+Contexte & 6 derniers messages & Questions de suivi comprises : 66\,\% $\rightarrow$ 90\,\% \\ \hline
+Entraînement & Local, GPU du Mac (MLX) & Aucun coût cloud ; une époque en 3\,h \\ \hline
+Backend & FastAPI + MLX, file d'attente & Une génération à la fois (mémoire du Mac), 30\,s
+d'attente au plus \\ \hline
+Base de données & Supabase (PostgreSQL + RLS) & Déjà utilisée par l'app ; les règles d'accès protègent
+les données de chaque utilisateur \\ \hline
+Plateforme & Flutter, écran Support & Un seul code pour iOS et Android \\ \hline
+\end{tabularx}
+\caption{Décisions techniques et justifications}
+\label{tab:decisions}
+\end{table}
+
+\subsection{Intégration et sécurité}
+
+\begin{itemize}
+  \item \textbf{Données personnelles :} soldes, voyages et budget sont lus avec le jeton de
+    l'utilisateur ; les règles Row Level Security de Supabase limitent la lecture à ses propres
+    activités et à son propre budget.
+    Le backend n'utilise aucune clé administrateur.
+  \item \textbf{Entrées contrôlées :} message de 1 à 1\,000 caractères, historique de 20
+    messages au plus, rôles limités à « user » et « assistant ».
+  \item \textbf{Aucune action à la place de l'utilisateur :} l'assistant ne fait que lire et
+    proposer ; une charge mensuelle n'est ajoutée que lorsque l'utilisateur confirme dans l'app.
+  \item \textbf{Réponses sensibles maîtrisées :} refus, renvoi au support et invitation à se
+    connecter sont des textes fixes, jamais générés.
+  \item \textbf{Tests :} 57 tests automatiques pour le backend (routes, flux, actions,
+    décision, soldes, voyages, budget, charges mensuelles, filet de sécurité) et 79 pour
+    l'application.
+\end{itemize}
+
+\subsection{Implémentation versionnée}
+
+Le code est versionné avec Git (dépôt GitHub du projet). Les fichiers de l'assistant sont
+organisés ainsi :
+
+\begin{lstlisting}
+backend/app/    main.py (routes)   assistant.py (réponse, flux)   pipeline.py (décision)
+                knowledge.py (recherche)   user_data.py (soldes)   chat_store.py (historique)
+                user_actions.py (voyages, budget du mois, charges mensuelles)
+backend/tests/  test_api.py   test_assistant.py   test_user_actions.py
+ml/data/source/topics/*.yaml   ml/knowledge/equipay.md      (base de connaissances)
+ml/scripts/     build_dataset   build_kb   train_retriever   train_router
+                build_rag_dataset   eval_pipeline
+model/equipay-assistant/   mlx_model (v20)   kb   retriever   router
+mobile/lib/     screens/support/support_chat_page.dart   services/assistant_service.dart
+\end{lstlisting}

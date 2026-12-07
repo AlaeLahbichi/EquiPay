@@ -819,4 +819,7 @@ const translationsAr = <String, String>{
   'Suisse': 'سويسرا',
   'Canada': 'كندا',
   'Espagne': 'إسبانيا',
+  'Merci pour ton avis !': 'شكرًا على رأيك!',
+  'Réponse utile': 'إجابة مفيدة',
+  'Réponse pas utile': 'إجابة غير مفيدة',
 };

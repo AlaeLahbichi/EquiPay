@@ -4,44 +4,239 @@ import '../l10n/i18n.dart';
 
 enum BudgetKind { income, expense }
 
-/// Catégories du budget (fixes : rien n'est créé dans la base).
-enum BudgetCategory {
-  logement('Logement', Icons.home_rounded, Color(0xFF0D9488)),
-  courses('Courses', Icons.shopping_cart_rounded, Color(0xFF16A34A)),
-  transport('Transport', Icons.directions_car_rounded, Color(0xFF2563EB)),
-  factures('Factures', Icons.receipt_long_rounded, Color(0xFF0891B2)),
-  abonnements('Abonnements', Icons.subscriptions_rounded, Color(0xFF7C3AED)),
-  sante('Santé', Icons.local_hospital_rounded, Color(0xFFDC2626)),
-  restaurants('Restaurants', Icons.restaurant_rounded, Color(0xFFEA580C)),
-  loisirs('Loisirs', Icons.sports_esports_rounded, Color(0xFFDB2777)),
-  shopping('Shopping', Icons.shopping_bag_rounded, Color(0xFFC026D3)),
-  education('Éducation', Icons.school_rounded, Color(0xFF4F46E5)),
-  famille('Famille', Icons.family_restroom_rounded, Color(0xFFCA8A04)),
-  credit('Crédit', Icons.credit_card_rounded, Color(0xFF475569)),
-  epargne('Épargne', Icons.savings_rounded, Color(0xFF059669)),
-  autre('Autre', Icons.more_horiz_rounded, Color(0xFF64748B)),
-  // Revenus
-  salaire('Salaire', Icons.payments_rounded, Color(0xFF059669), income: true),
-  prime('Prime', Icons.emoji_events_rounded, Color(0xFFCA8A04), income: true),
-  freelance('Freelance', Icons.laptop_mac_rounded, Color(0xFF2563EB), income: true),
-  loyerPercu('Loyer perçu', Icons.apartment_rounded, Color(0xFF0D9488), income: true),
-  aide('Aides', Icons.volunteer_activism_rounded, Color(0xFFDB2777), income: true),
-  autreRevenu('Autre revenu', Icons.add_card_rounded, Color(0xFF64748B), income: true);
+/// Catégorie du budget : une des catégories de l'app (Logement, Courses…) ou une catégorie créée
+/// par l'utilisateur. Les catégories de l'app peuvent être renommées ou masquées ; celles de
+/// l'utilisateur peuvent aussi être supprimées. Les personnalisations sont dans [BudgetCategories].
+class BudgetCategory {
+  const BudgetCategory._(this.name, this._label, this.icon, this.color, {this.income = false})
+    : custom = false,
+      iconKey = null;
 
-  const BudgetCategory(this._label, this.icon, this.color, {this.income = false});
+  /// Catégorie créée par l'utilisateur (clé « c_… »).
+  BudgetCategory.custom({
+    required this.name,
+    required String label,
+    required String this.iconKey,
+    required this.color,
+    required this.income,
+  }) : _label = label, // ignore: prefer_initializing_formals (paramètre nommé public, champ privé)
+       icon = budgetIcons[iconKey] ?? Icons.label_rounded,
+       custom = true;
 
+  /// Clé enregistrée dans la base (logement, courses… ou c_…).
+  final String name;
   final String _label;
   final IconData icon;
   final Color color;
   final bool income;
+  final bool custom;
+  final String? iconKey;
 
-  String get label => _label.tr;
+  static const logement = BudgetCategory._('logement', 'Logement', Icons.home_rounded, Color(0xFF0D9488));
+  static const courses = BudgetCategory._('courses', 'Courses', Icons.shopping_cart_rounded, Color(0xFF16A34A));
+  static const transport = BudgetCategory._('transport', 'Transport', Icons.directions_car_rounded, Color(0xFF2563EB));
+  static const factures = BudgetCategory._('factures', 'Factures', Icons.receipt_long_rounded, Color(0xFF0891B2));
+  static const abonnements = BudgetCategory._(
+    'abonnements',
+    'Abonnements',
+    Icons.subscriptions_rounded,
+    Color(0xFF7C3AED),
+  );
+  static const sante = BudgetCategory._('sante', 'Santé', Icons.local_hospital_rounded, Color(0xFFDC2626));
+  static const restaurants = BudgetCategory._('restaurants', 'Restaurants', Icons.restaurant_rounded, Color(0xFFEA580C));
+  static const loisirs = BudgetCategory._('loisirs', 'Loisirs', Icons.sports_esports_rounded, Color(0xFFDB2777));
+  static const shopping = BudgetCategory._('shopping', 'Shopping', Icons.shopping_bag_rounded, Color(0xFFC026D3));
+  static const education = BudgetCategory._('education', 'Éducation', Icons.school_rounded, Color(0xFF4F46E5));
+  static const famille = BudgetCategory._('famille', 'Famille', Icons.family_restroom_rounded, Color(0xFFCA8A04));
+  static const credit = BudgetCategory._('credit', 'Crédit', Icons.credit_card_rounded, Color(0xFF475569));
+  static const epargne = BudgetCategory._('epargne', 'Épargne', Icons.savings_rounded, Color(0xFF059669));
+  static const autre = BudgetCategory._('autre', 'Autre', Icons.more_horiz_rounded, Color(0xFF64748B));
+  // Revenus
+  static const salaire = BudgetCategory._('salaire', 'Salaire', Icons.payments_rounded, Color(0xFF059669), income: true);
+  static const prime = BudgetCategory._('prime', 'Prime', Icons.emoji_events_rounded, Color(0xFFCA8A04), income: true);
+  static const freelance = BudgetCategory._(
+    'freelance',
+    'Freelance',
+    Icons.laptop_mac_rounded,
+    Color(0xFF2563EB),
+    income: true,
+  );
+  static const loyerPercu = BudgetCategory._(
+    'loyerPercu',
+    'Loyer perçu',
+    Icons.apartment_rounded,
+    Color(0xFF0D9488),
+    income: true,
+  );
+  static const aide = BudgetCategory._('aide', 'Aides', Icons.volunteer_activism_rounded, Color(0xFFDB2777), income: true);
+  static const autreRevenu = BudgetCategory._(
+    'autreRevenu',
+    'Autre revenu',
+    Icons.add_card_rounded,
+    Color(0xFF64748B),
+    income: true,
+  );
 
-  static List<BudgetCategory> of(BudgetKind kind) =>
-      values.where((c) => c.income == (kind == BudgetKind.income)).toList();
+  /// Catégories de l'app (dépenses puis revenus).
+  static const values = <BudgetCategory>[
+    logement, courses, transport, factures, abonnements, sante, restaurants, loisirs, shopping, //
+    education, famille, credit, epargne, autre, salaire, prime, freelance, loyerPercu, aide, autreRevenu,
+  ];
+
+  BudgetKind get kind => income ? BudgetKind.income : BudgetKind.expense;
+
+  /// Nom affiché : celui choisi par l'utilisateur, sinon le nom traduit de l'app.
+  String get label => custom ? _label : (BudgetCategories.renamed[name] ?? _label.tr);
+
+  /// Nom d'origine (catégories de l'app), pour proposer de le rétablir.
+  String get defaultLabel => custom ? _label : _label.tr;
+
+  /// « Autre » et « Autre revenu » restent toujours : elles reçoivent les mouvements des catégories supprimées.
+  bool get removable => name != autre.name && name != autreRevenu.name;
+
+  bool get hidden => !custom && BudgetCategories.hidden.contains(name);
+
+  /// Catégorie qui reprend les mouvements de celle-ci si elle est supprimée.
+  BudgetCategory get fallback => income ? autreRevenu : autre;
+
+  /// Catégories proposées pour ce type : celles de l'app non masquées, puis celles de l'utilisateur.
+  static List<BudgetCategory> of(BudgetKind kind) => [
+    ...values.where((c) => c.kind == kind && !c.hidden),
+    ...BudgetCategories.custom.where((c) => c.kind == kind),
+  ];
 
   static BudgetCategory fromName(String? name) =>
-      values.firstWhere((c) => c.name == name, orElse: () => BudgetCategory.autre);
+      values.where((c) => c.name == name).firstOrNull ??
+      BudgetCategories.custom.where((c) => c.name == name).firstOrNull ??
+      BudgetCategory.autre;
+
+  @override
+  bool operator ==(Object other) => other is BudgetCategory && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
+
+  @override
+  String toString() => 'BudgetCategory($name)';
+}
+
+/// Icônes proposées pour une catégorie créée (clé enregistrée dans la base → icône).
+const budgetIcons = <String, IconData>{
+  'label': Icons.label_rounded,
+  'pets': Icons.pets_rounded,
+  'child': Icons.child_care_rounded,
+  'sport': Icons.fitness_center_rounded,
+  'beauty': Icons.spa_rounded,
+  'clothes': Icons.checkroom_rounded,
+  'gift': Icons.card_giftcard_rounded,
+  'travel': Icons.flight_rounded,
+  'coffee': Icons.local_cafe_rounded,
+  'fuel': Icons.local_gas_station_rounded,
+  'phone': Icons.phone_iphone_rounded,
+  'internet': Icons.wifi_rounded,
+  'electricity': Icons.bolt_rounded,
+  'water': Icons.water_drop_rounded,
+  'repair': Icons.build_rounded,
+  'car': Icons.directions_car_rounded,
+  'bus': Icons.directions_bus_rounded,
+  'books': Icons.menu_book_rounded,
+  'music': Icons.music_note_rounded,
+  'games': Icons.sports_esports_rounded,
+  'health': Icons.medical_services_rounded,
+  'charity': Icons.volunteer_activism_rounded,
+  'tax': Icons.account_balance_rounded,
+  'work': Icons.work_rounded,
+  'invest': Icons.trending_up_rounded,
+  'cash': Icons.payments_rounded,
+  'home': Icons.home_rounded,
+  'food': Icons.fastfood_rounded,
+};
+
+/// Couleurs proposées pour une catégorie créée (palette de l'app).
+const budgetColors = <Color>[
+  Color(0xFF0D9488), Color(0xFF16A34A), Color(0xFF2563EB), Color(0xFF0891B2), Color(0xFF7C3AED), //
+  Color(0xFFDC2626), Color(0xFFEA580C), Color(0xFFDB2777), Color(0xFFC026D3), Color(0xFF4F46E5),
+  Color(0xFFCA8A04), Color(0xFF475569),
+];
+
+String colorHex(Color c) => (c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+
+/// Personnalisation d'une catégorie enregistrée dans la base (table budget_categories).
+class BudgetCategoryRow {
+  const BudgetCategoryRow({
+    required this.key,
+    required this.kind,
+    this.name,
+    this.icon,
+    this.color,
+    this.hidden = false,
+  });
+
+  /// Clé de la catégorie (de l'app : logement… ; créée : c_…).
+  final String key;
+  final BudgetKind kind;
+
+  /// Nom choisi (null : nom de l'app).
+  final String? name;
+  final String? icon;
+
+  /// Couleur RRGGBB.
+  final String? color;
+  final bool hidden;
+
+  bool get custom => key.startsWith('c_');
+
+  factory BudgetCategoryRow.fromRow(Map<String, dynamic> r) => BudgetCategoryRow(
+    key: r['key'] as String,
+    kind: BudgetKind.values.byName(r['kind'] as String),
+    name: r['name'] as String?,
+    icon: r['icon'] as String?,
+    color: r['color'] as String?,
+    hidden: r['hidden'] as bool? ?? false,
+  );
+
+  Map<String, Object?> toRow() => {
+    'key': key,
+    'kind': kind.name,
+    'name': (name ?? '').trim().isEmpty ? null : name!.trim(),
+    'icon': icon,
+    'color': color,
+    'hidden': hidden,
+  };
+
+  /// Nouvelle clé pour une catégorie créée.
+  static String newKey() => 'c_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+}
+
+/// Catégories personnalisées de l'utilisateur connecté (rechargées avec le budget).
+class BudgetCategories {
+  BudgetCategories._();
+
+  static List<BudgetCategory> custom = const [];
+  static Set<String> hidden = const {};
+  static Map<String, String> renamed = const {};
+
+  static void apply(List<BudgetCategoryRow> rows) {
+    custom = [
+      for (final r in rows)
+        if (r.custom && !r.hidden)
+          BudgetCategory.custom(
+            name: r.key,
+            label: r.name ?? r.key,
+            iconKey: r.icon ?? 'label',
+            color: Color(0xFF000000 | (int.tryParse(r.color ?? '', radix: 16) ?? 0x64748B)),
+            income: r.kind == BudgetKind.income,
+          ),
+    ];
+    hidden = {
+      for (final r in rows)
+        if (!r.custom && r.hidden) r.key,
+    };
+    renamed = {
+      for (final r in rows)
+        if (!r.custom && (r.name ?? '').trim().isNotEmpty) r.key: r.name!.trim(),
+    };
+  }
 }
 
 /// Réglages du budget de l'utilisateur.

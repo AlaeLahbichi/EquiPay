@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/budget.dart';
@@ -9,6 +10,10 @@ import 'offline_store.dart';
 abstract class BudgetRepository {
   /// Service de l'app (remplacé dans main.dart). Par défaut : en mémoire (tests).
   static BudgetRepository instance = MemoryBudgetRepository();
+
+  /// Augmente quand le budget est modifié hors de l'onglet Budget (ex. charge ajoutée par l'assistant) :
+  /// l'onglet se recharge.
+  static final changes = ValueNotifier<int>(0);
 
   /// null : budget pas encore créé.
   Future<BudgetSettings?> settings();
@@ -42,6 +47,16 @@ abstract class BudgetRepository {
   Future<void> saveGoal(BudgetGoal goal);
 
   Future<void> deleteGoal(String id);
+
+  /// Catégories personnalisées (créées, renommées ou masquées).
+  Future<List<BudgetCategoryRow>> categories();
+
+  /// Crée ou modifie une catégorie (nom, icône, couleur, masquée).
+  Future<void> saveCategory(BudgetCategoryRow row);
+
+  /// Supprime une catégorie créée (ses mouvements et charges passent dans [BudgetCategory.fallback])
+  /// ou masque une catégorie de l'app (ses mouvements gardent leur catégorie). Retire aussi son budget.
+  Future<void> deleteCategory(BudgetCategory category);
 }
 
 class SupabaseBudgetRepository implements BudgetRepository {
@@ -170,6 +185,56 @@ class SupabaseBudgetRepository implements BudgetRepository {
   @override
   Future<void> deleteGoal(String id) => _delete('budget_goals', id);
 
+  @override
+  Future<List<BudgetCategoryRow>> categories() async {
+    final uid = _uid();
+    try {
+      return await OfflineStore.instance.fetch(
+        'budget_categories:$uid',
+        () => _client.from('budget_categories').select().eq('user_id', uid).order('created_at').timeout(_timeout),
+        (json) => jsonRows(json).map(BudgetCategoryRow.fromRow).toList(),
+      );
+    } on PostgrestException catch (e) {
+      // Base pas encore mise à jour (migration budget_categories) : catégories de l'app seulement
+      if (e.code == '42P01' || e.code == 'PGRST205') return const [];
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> saveCategory(BudgetCategoryRow row) async {
+    final uid = _uid();
+    try {
+      await _client.from('budget_categories').upsert({'user_id': uid, ...row.toRow()}).timeout(_timeout);
+    } on PostgrestException catch (e) {
+      if (e.code == '42P01' || e.code == 'PGRST205') {
+        throw const PostgrestException(message: 'Les catégories personnalisées ne sont pas encore activées sur le serveur.');
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteCategory(BudgetCategory category) async {
+    final uid = _uid();
+    await setLimit(category, null);
+    if (category.custom) {
+      final to = {'category': category.fallback.name};
+      await _client.from('budget_entries').update(to).eq('user_id', uid).eq('category', category.name).timeout(_timeout);
+      await _client.from('budget_recurring').update(to).eq('user_id', uid).eq('category', category.name).timeout(_timeout);
+      await _client.from('budget_categories').delete().eq('user_id', uid).eq('key', category.name).timeout(_timeout);
+    } else {
+      await saveCategory(
+        BudgetCategoryRow(
+          key: category.name,
+          kind: category.kind,
+          name: BudgetCategories.renamed[category.name],
+          hidden: true,
+        ),
+      );
+    }
+  }
+
   Future<void> _save(String table, String id, Map<String, Object?> row) async {
     _uid();
     if (id.isEmpty) {
@@ -192,6 +257,7 @@ class MemoryBudgetRepository implements BudgetRepository {
   final _entries = <BudgetEntry>[];
   final _limits = <BudgetCategory, double>{};
   final _goals = <BudgetGoal>[];
+  final _categories = <String, BudgetCategoryRow>{};
   var _next = 0;
 
   String _id(String id) => id.isEmpty ? 'm${_next++}' : id;
@@ -268,4 +334,51 @@ class MemoryBudgetRepository implements BudgetRepository {
 
   @override
   Future<void> deleteGoal(String id) async => _goals.removeWhere((x) => x.id == id);
+
+  @override
+  Future<List<BudgetCategoryRow>> categories() async => [..._categories.values];
+
+  @override
+  Future<void> saveCategory(BudgetCategoryRow row) async => _categories[row.key] = row;
+
+  @override
+  Future<void> deleteCategory(BudgetCategory category) async {
+    _limits.remove(category);
+    if (category.custom) {
+      BudgetEntry moved(BudgetEntry e) => BudgetEntry(
+        id: e.id,
+        kind: e.kind,
+        name: e.name,
+        amount: e.amount,
+        category: category.fallback,
+        date: e.date,
+        recurringId: e.recurringId,
+        note: e.note,
+      );
+      for (var i = 0; i < _entries.length; i++) {
+        if (_entries[i].category == category) _entries[i] = moved(_entries[i]);
+      }
+      for (var i = 0; i < _recurring.length; i++) {
+        final r = _recurring[i];
+        if (r.category != category) continue;
+        _recurring[i] = BudgetRecurring(
+          id: r.id,
+          kind: r.kind,
+          name: r.name,
+          amount: r.amount,
+          category: category.fallback,
+          day: r.day,
+          active: r.active,
+        );
+      }
+      _categories.remove(category.name);
+    } else {
+      _categories[category.name] = BudgetCategoryRow(
+        key: category.name,
+        kind: category.kind,
+        name: _categories[category.name]?.name,
+        hidden: true,
+      );
+    }
+  }
 }

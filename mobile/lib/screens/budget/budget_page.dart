@@ -12,6 +12,7 @@ import '../../utils/dates.dart';
 import '../../utils/money.dart';
 import '../../widgets/logo_loader.dart';
 import '../plans/plans_page.dart';
+import 'budget_categories_page.dart';
 import 'budget_sheets.dart';
 
 /// Onglet Budget : salaire, charges fixes, dépenses du mois, budgets par catégorie et épargne.
@@ -52,13 +53,20 @@ class _BudgetPageState extends State<BudgetPage> {
   void initState() {
     super.initState();
     widget.auth.user.addListener(_onAuth);
+    BudgetRepository.changes.addListener(_onChanged);
     _onAuth();
   }
 
   @override
   void dispose() {
     widget.auth.user.removeListener(_onAuth);
+    BudgetRepository.changes.removeListener(_onChanged);
     super.dispose();
+  }
+
+  // Budget modifié ailleurs (charge mensuelle ajoutée par l'assistant)
+  void _onChanged() {
+    if (_userId != null) _load();
   }
 
   void _onAuth() {
@@ -88,12 +96,14 @@ class _BudgetPageState extends State<BudgetPage> {
         }
         return;
       }
-      final (recurring, entries, limits, goals) = await (
+      final (recurring, entries, limits, goals, categories) = await (
         _repo.recurring(),
         _repo.entries(_month),
         _repo.limits(),
         _repo.goals(),
+        _repo.categories(),
       ).wait;
+      BudgetCategories.apply(categories);
       if (!mounted) return;
       setState(() {
         _settings = settings;
@@ -238,6 +248,15 @@ class _BudgetPageState extends State<BudgetPage> {
     await _load();
   }
 
+  Future<void> _openCategories() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BudgetCategoriesPage(currency: _currency, canLimit: _plan.hasBudgetTools),
+      ),
+    );
+    await _load();
+  }
+
   Future<void> _openSettings() async {
     final s = _settings;
     if (s != null && await showBudgetSettingsSheet(context, s)) await _load();
@@ -256,6 +275,11 @@ class _BudgetPageState extends State<BudgetPage> {
               tooltip: tr('Charges et revenus'),
               onPressed: _openRecurring,
               icon: const Icon(Icons.event_repeat_rounded),
+            ),
+            IconButton(
+              tooltip: tr('Catégories'),
+              onPressed: _openCategories,
+              icon: const Icon(Icons.category_rounded),
             ),
             IconButton(tooltip: tr('Réglages'), onPressed: _openSettings, icon: const Icon(Icons.tune_rounded)),
           ],
@@ -329,12 +353,14 @@ class _BudgetPageState extends State<BudgetPage> {
           const SizedBox(height: 22),
           _SectionHeader(
             title: tr('Par catégorie'),
-            action: _plan.hasBudgetTools
-                ? null
-                : Icon(Icons.workspace_premium_rounded, color: Plan.plus.color, size: 20),
+            action: TextButton(onPressed: _openCategories, child: Text(tr('Gérer'))),
           ),
           if (data.byCategory.isEmpty)
-            _Hint(text: tr('Tes dépenses du mois apparaîtront ici, rangées par catégorie.'))
+            _Hint(
+              text: tr('Tes dépenses du mois apparaîtront ici, rangées par catégorie.'),
+              action: tr('Gérer les catégories'),
+              onTap: _openCategories,
+            )
           else
             _Card(
               children: [

@@ -1,0 +1,857 @@
+{
+  "name": "EquiPay - KB-Flow - Validation Telegram et pull request",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "callback_query",
+          "message"
+        ],
+        "additionalFields": {
+          "restrictToUserIds": "<TELEGRAM_ADMIN_USER_ID>"
+        }
+      },
+      "id": "04c6185d-6ff2-47f3-b0af-dd252c12c12f",
+      "name": "Décision ou réponse Telegram",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        320
+      ],
+      "webhookId": "3ef42c9b-fce8-4172-8c12-c5c328026c09",
+      "credentials": {
+        "telegramApi": {
+          "name": "EquiPay KB-Flow Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.callback_query.data }}",
+              "rightValue": "kb:",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f06625ca-c73a-4d4c-850c-a679ad8b8e08",
+      "name": "Est-ce un bouton ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $json.callback_query;\nconst parts = String(q.data).split(':');\nreturn [{json:{action:parts[1], batch_id:parts[2], reviewer_id:String(q.from.id), chat_id:q.message.chat.id, message_id:q.message.message_id}}];"
+      },
+      "id": "d768d8a9-4466-49a7-a948-20a2ce7f148a",
+      "name": "Lire l’action et le lot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        190
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/kb_flow_batches?id=eq.{{$json.batch_id}}&status=eq.pending_review&select=*",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "7a7a76ec-81cb-4099-82f7-eab153bcdb76",
+      "name": "Lire la proposition enregistrée",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        190
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const row=$json; const action=$('Lire l’action et le lot').item.json; return [{json:{...row,...action}}];"
+      },
+      "id": "860fe4f5-2bcf-46e6-a571-3a8cb3676f71",
+      "name": "Associer la décision au brouillon",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        190
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a407ba6d-8f8e-4441-9c62-8dd8dd86bfe7",
+      "name": "Valider ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        190
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "edit",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f5b75520-8fa5-4598-b330-efdf3de242a0",
+      "name": "Demander une correction ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1640,
+        410
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "Réponds à ce message avec la réponse corrigée. Elle sera ajoutée au brouillon puis soumise à l’évaluation.",
+        "replyMarkup": "forceReply",
+        "forceReply": {
+          "force_reply": true,
+          "selective": true
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": "={{ $json.message_id }}"
+        }
+      },
+      "id": "b683f36d-2e37-4461-9197-8bc736c08187",
+      "name": "Demander le texte corrigé",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1880,
+        320
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "EquiPay KB-Flow Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/kb_flow_batches?id=eq.{{$('Associer la décision au brouillon').item.json.id}}",
+        "method": "PATCH",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {status:'awaiting_edit', telegram_edit_prompt_id:$json.message_id, reviewer_telegram_id:$('Associer la décision au brouillon').item.json.reviewer_id} }}",
+        "options": {}
+      },
+      "id": "0a12fadb-1e88-4b11-b104-fb6500dc7d48",
+      "name": "Enregistrer l’attente de correction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2120,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/kb_flow_batches?id=eq.{{$('Associer la décision au brouillon').item.json.id}}",
+        "method": "PATCH",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {status:'rejected', reviewer_telegram_id:$json.reviewer_id, reviewed_at:$now.toISO(), review_note:'Rejeté depuis Telegram'} }}",
+        "options": {}
+      },
+      "id": "556cbacf-a619-4ae2-b10e-2de125fb5ae4",
+      "name": "Enregistrer le rejet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1880,
+        500
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/chat_feedback?id=in.({{$('Associer la décision au brouillon').item.json.feedback_ids.join(',')}})",
+        "method": "PATCH",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"kb_flow_status\":\"rejected\",\"kb_flow_processed_at\":\"{{$now.toISO()}}\"}",
+        "options": {}
+      },
+      "id": "cf7562e4-3bf5-4625-9339-fd9dd5817385",
+      "name": "Marquer les avis rejetés",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2120,
+        500
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/kb_flow_batches?telegram_edit_prompt_id=eq.{{$json.message.reply_to_message?.message_id ?? 0}}&status=eq.awaiting_edit&select=*",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "d1f36a8a-9ba3-44e3-ae45-797f353fd932",
+      "name": "Chercher le lot à corriger",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        700
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const batch=$json; const reply=$('Décision ou réponse Telegram').item.json.message;\nconst text=String(reply.text ?? '').trim(); if (!text) throw new Error('Correction vide');\nconst draft=structuredClone(batch.draft ?? {}); draft.proposal = draft.proposal ?? {};\nconst norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');\nconst prev=draft.proposal.draft ?? {};\nconst questions=[...new Set([...(prev.questions ?? []), ...(draft.feedback ?? []).map(f=>f.question)].filter(Boolean))];\nconst keywords=(prev.keywords ?? []).filter(k=>norm(text).includes(norm(k)));\ndraft.proposal.draft={id: prev.id ?? ('kb_flow_'+String(batch.id).replaceAll('-','').slice(0,8)), answer:text, keywords, questions};\nreturn [{json:{...batch,draft,reviewer_telegram_id:String(reply.from.id),review_note:'Réponse corrigée dans Telegram'}}];"
+      },
+      "id": "2a477b46-bdc1-4744-9a7b-cd853ca5a66b",
+      "name": "Appliquer la correction humaine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/kb_flow_batches?id=eq.{{$json.id}}",
+        "method": "PATCH",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {status:'approved', draft:$json.draft, reviewer_telegram_id:$json.reviewer_telegram_id, reviewed_at:$now.toISO(), review_note:$json.review_note} }}",
+        "options": {}
+      },
+      "id": "4e9b0eb8-e8b4-4bcb-b176-ff975083fe94",
+      "name": "Enregistrer la correction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1160,
+        700
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const b=$json.id ? $json : $('Appliquer la correction humaine').item.json;\nconst chat_id = b.chat_id ?? b.reviewer_telegram_id ?? b.reviewer_id;\nconst d=b.draft?.proposal?.draft;\nconst actual=(b.draft?.feedback ?? []).map(x=>x.question);\nconst questions=[...new Set([...actual, ...(d?.questions ?? [])].filter(Boolean))];\nif (!d?.id || !d?.answer || !Array.isArray(d.keywords) || !questions.length)\n  return [{json:{...b, chat_id, ok:false, problem:`Brouillon incomplet (${b.draft?.proposal?.reason ?? 'réponse manquante'}). Aucune pull request ouverte : utilise ✏️ Modifier et réponds avec le texte à publier.`}}];\nconst q=v=>JSON.stringify(String(v));\nconst lines=['category: kb_flow','topics:',`- id: ${d.id}`,`  answer: ${q(d.answer)}`,'  keywords:',...d.keywords.map(x=>`  - ${q(x)}`),'  questions:',...questions.map(x=>`  - ${q(x)}`)];\nconst yaml=lines.join('\\n')+'\\n'; const content=Buffer.from(yaml,'utf8').toString('base64');\nreturn [{json:{...b, chat_id, ok:true, reviewer_telegram_id:b.reviewer_telegram_id ?? b.reviewer_id,yaml,content,branch:`kb-flow/${b.id}`,path:`ml/data/source/topics/90_kb_flow_${b.id.replaceAll('-','')}.yaml`}}];"
+      },
+      "id": "1debd1ae-13bb-4191-8e6a-96c8df45b09f",
+      "name": "Préparer le fichier YAML sûr",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/<OWNER>/<REPO>/git/ref/heads/main",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e8f3b84e-bc80-4b62-9d43-8b8d5ff6b01e",
+      "name": "Lire le commit main",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1640,
+        700
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay GitHub"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/<OWNER>/<REPO>/git/refs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {ref:'refs/heads/'+$('Préparer le fichier YAML sûr').item.json.branch, sha:$json.object.sha} }}",
+        "options": {}
+      },
+      "id": "4208f5eb-697a-4c3e-a736-60b212ff638a",
+      "name": "Créer une branche",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1880,
+        700
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay GitHub"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/<OWNER>/<REPO>/contents/{{$('Préparer le fichier YAML sûr').item.json.path}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {message:'KB-Flow: ajouter '+$('Préparer le fichier YAML sûr').item.json.path, content:$('Préparer le fichier YAML sûr').item.json.content, branch:$('Préparer le fichier YAML sûr').item.json.branch} }}",
+        "options": {}
+      },
+      "id": "1cda11f8-b8f5-411c-9607-bf6132c1df55",
+      "name": "Ajouter le sujet au dépôt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2120,
+        700
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay GitHub"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/<OWNER>/<REPO>/pulls",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {title:'KB-Flow: '+$('Préparer le fichier YAML sûr').item.json.path, head:$('Préparer le fichier YAML sûr').item.json.branch, base:'main', body:'Proposition validée par un humain via Telegram. Le workflow KB-Flow lance une évaluation sur le runner Mac; fusion manuelle après résultat positif.'} }}",
+        "options": {}
+      },
+      "id": "73b47569-384c-44ee-abf1-5d652143b0c6",
+      "name": "Ouvrir la pull request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2360,
+        700
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay GitHub"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://<PROJET>.supabase.co/rest/v1/kb_flow_batches?id=eq.{{$('Préparer le fichier YAML sûr').item.json.id}}",
+        "method": "PATCH",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {status:'pr_open', github_pr_url:$('Ouvrir la pull request').item.json.html_url, reviewer_telegram_id:$('Préparer le fichier YAML sûr').item.json.reviewer_telegram_id, reviewed_at:$now.toISO()} }}",
+        "options": {}
+      },
+      "id": "e3544c58-ae71-4d25-80a2-1cb2d6ad5ac7",
+      "name": "Enregistrer la pull request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2840,
+        700
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "EquiPay Supabase Admin"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a43ddc0a-8eec-427a-895c-f23cb45b6506",
+      "name": "Brouillon complet ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1620,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "=⚠️ KB-Flow — proposition {{ $json.id }}\n{{ $json.problem }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5bbe350e-48c2-4b19-8b77-189444ae6774",
+      "name": "Prévenir : brouillon incomplet",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        900
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "EquiPay KB-Flow Telegram"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Décision ou réponse Telegram": {
+      "main": [
+        [
+          {
+            "node": "Est-ce un bouton ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Est-ce un bouton ?": {
+      "main": [
+        [
+          {
+            "node": "Lire l’action et le lot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chercher le lot à corriger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire l’action et le lot": {
+      "main": [
+        [
+          {
+            "node": "Lire la proposition enregistrée",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la proposition enregistrée": {
+      "main": [
+        [
+          {
+            "node": "Associer la décision au brouillon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Associer la décision au brouillon": {
+      "main": [
+        [
+          {
+            "node": "Valider ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valider ?": {
+      "main": [
+        [
+          {
+            "node": "Préparer le fichier YAML sûr",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Demander une correction ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demander une correction ?": {
+      "main": [
+        [
+          {
+            "node": "Demander le texte corrigé",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enregistrer le rejet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demander le texte corrigé": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer l’attente de correction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer le rejet": {
+      "main": [
+        [
+          {
+            "node": "Marquer les avis rejetés",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chercher le lot à corriger": {
+      "main": [
+        [
+          {
+            "node": "Appliquer la correction humaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appliquer la correction humaine": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer la correction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer la correction": {
+      "main": [
+        [
+          {
+            "node": "Préparer le fichier YAML sûr",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer le fichier YAML sûr": {
+      "main": [
+        [
+          {
+            "node": "Brouillon complet ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le commit main": {
+      "main": [
+        [
+          {
+            "node": "Créer une branche",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer une branche": {
+      "main": [
+        [
+          {
+            "node": "Ajouter le sujet au dépôt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajouter le sujet au dépôt": {
+      "main": [
+        [
+          {
+            "node": "Ouvrir la pull request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ouvrir la pull request": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer la pull request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brouillon complet ?": {
+      "main": [
+        [
+          {
+            "node": "Lire le commit main",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prévenir : brouillon incomplet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Casablanca",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true
+  },
+  "versionId": "d2525a1b-2bbc-49d1-b12b-b665e2d890f6",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

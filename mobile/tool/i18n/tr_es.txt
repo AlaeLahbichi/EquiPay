@@ -831,3 +831,6 @@
 830	Suiza
 831	Canadá
 832	España
+833	¡Gracias por tu opinión!
+834	Respuesta útil
+835	Respuesta poco útil

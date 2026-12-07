@@ -31,3 +31,16 @@ model/
 # Copies en double créées par iCloud (fichiers générés)
 * 2
 * 2.*
+
+# Graphe du code (graphify)
+graphify-out/
+
+# LaTeX : fichiers intermédiaires de compilation
+*.aux
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.toc
+rapport/**/main.log

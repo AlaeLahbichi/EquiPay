@@ -1,0 +1,102 @@
+% =====================================================================
+\chapitre{Étape 4 --- Généraliser et transférer}\label{sec:transfert}
+% =====================================================================
+
+\subsection{La solution fonctionne-t-elle avec d'autres utilisateurs et d'autres questions ?}
+
+\begin{itemize}
+  \item \textbf{Autres utilisateurs :} l'assistant répond sans compte ; avec un compte, il lit
+    uniquement les données de la personne connectée grâce à son jeton. Aucun réglage n'est
+    propre à un utilisateur.
+  \item \textbf{Autres questions :} toutes les mesures sont faites sur des questions
+    \emph{jamais vues} à l'entraînement, écrites de façons variées (fautes de frappe,
+    anglais, darija). Le bon type de réaction est obtenu dans 91,2\,\% des cas.
+  \item \textbf{Autre jeu de données :} c'est le cas testé ci-dessous. En novembre, la base
+    est passée de 196 à 271 sujets pour décrire les nouvelles fonctions (budget, offres,
+    programme du voyage, fonctions d'IA).
+\end{itemize}
+
+\subsection{Démonstration de transférabilité : changement de base de connaissances}
+
+La figure~\ref{fig:transfert} mesure, sur le même test de novembre, l'effet de chaque étape
+de la mise à jour.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=1.0cm, width=0.86\textwidth, height=6.2cm,
+  ymin=0.6, ymax=0.76, ytick={0.6,0.65,0.7,0.75},
+  yticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=2, use comma},
+  symbolic x coords={A, B, C, D},
+  xticklabels={{v18\\ ancienne base}, {v18\\ nouvelle base}, {v19 + filet\\ 18\,\% des exemples}, {v20\\ une époque}},
+  xtick={A,B,C,D}, x tick label style={font=\small, align=center},
+  enlarge x limits=0.18,
+  nodes near coords, nodes near coords style={font=\scriptsize, /pgf/number format/.cd, fixed, fixed zerofill, precision=3, use comma},
+  axis line style={draw=black!40}, tick style={draw=black!40},
+  ymajorgrids, grid style={draw=black!8},
+  ylabel={Score global (test de novembre)}, ylabel style={font=\small},
+  ]
+  \addplot[fill=gristexte!60, draw=none, bar shift=0pt] coordinates {(A,0.670) (B,0.682) (C,0.705)};
+  \addplot[fill=lagon, draw=none, bar shift=0pt] coordinates {(D,0.731)};
+\end{axis}
+\end{tikzpicture}
+\caption{Effet de la mise à jour de la base, sans puis avec réentraînement (axe à partir de 0,6)}
+\label{fig:transfert}
+\end{figure}
+
+\begin{encadre}
+\textbf{Constat.} Changer seulement la base n'apporte que +0,012 : la recherche retrouve bien
+le bon passage, mais le modèle répond encore « je n'ai pas cette information » sur les sujets
+qu'il avait appris à renvoyer au support (par exemple le scanner de tickets). Il faut
+réentraîner le modèle sur la nouvelle base : avec une époque complète, le score atteint 0,731.
+\end{encadre}
+
+\subsection{Ce qui est réutilisable et ce qui doit être adapté}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{5cm}|C{2.2cm}|Y|}
+\hline
+\rowcolor{entete}\textbf{Élément} & \textbf{Réutilisable} & \textbf{À adapter} \\ \hline
+Scripts : jeu de données, base, routeur, recherche, entraînement, évaluation & Oui & --- \\ \hline
+Backend : routeur, RAG, mémoire, filet, streaming, file d'attente & Oui & Textes fixes de refus
+et de support (\code{kb/texts.json}) \\ \hline
+Écran de chat de l'application & Oui & Couleurs, suggestions de questions \\ \hline
+Base de connaissances & Non & Sujets, réponses, mots-clés, variantes de questions \\ \hline
+Lecture des soldes, des voyages et du budget ; actions (ouvrir, ajouter) & En partie &
+Requêtes propres au schéma Supabase d'\equipay ; le principe « texte + boutons, confirmation
+avant écriture » se réutilise \\ \hline
+Modèle de langue & En partie & Réentraînement LoRA sur les nouvelles données (3\,h) \\ \hline
+\end{tabularx}
+\caption{Éléments réutilisables pour une autre application}
+\label{tab:reutilisable}
+\end{table}
+
+\subsection{Procédure de mise à jour de la base de connaissances}
+
+\begin{enumerate}
+  \item Modifier ou ajouter des sujets dans \code{ml/data/source/topics/} (réponse vérifiée
+    dans le code de l'app, mots-clés, variantes de questions).
+  \item \code{build\_dataset.py} puis \code{build\_kb.py} : nouveaux jeux, nouvelle base et
+    seuils réglés automatiquement sur la validation.
+  \item \code{build\_rag\_dataset.py}, puis réentraînement LoRA sur le Mac (environ 3\,h).
+  \item \code{eval\_pipeline.py} : la nouvelle version n'est mise en service que si son
+    score progresse.
+\end{enumerate}
+
+\subsection{Limites de généralisation}
+
+\begin{itemize}
+  \item \textbf{Connaissances anciennes du modèle :} ce que le modèle a appris lors du premier
+    affinage résiste au contexte. Les nouvelles fonctions n'atteignent que 37,8\,\% de
+    réponses correctes, contre 87,4\,\% pour les fonctions d'origine.
+  \item \textbf{Recherche :} le bon sujet n'arrive en tête que dans 69\,\% des cas (85\,\% dans
+    les trois premiers). Une question formulée très différemment des exemples peut recevoir
+    un passage voisin mais faux.
+  \item \textbf{Langue :} l'assistant répond toujours en français, même si l'application est
+    réglée sur une autre langue.
+  \item \textbf{Matériel :} le modèle traite une génération à la fois sur un Mac ; beaucoup
+    d'utilisateurs simultanés demanderaient un serveur GPU.
+\end{itemize}

@@ -1,0 +1,231 @@
+% =====================================================================
+\chapitre{Étape 6 --- Évaluer et améliorer}\label{sec:evaluation}
+% =====================================================================
+
+\subsection{Plan de tests}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.6cm}|Y|C{2.4cm}|}
+\hline
+\rowcolor{entete}\textbf{Test} & \textbf{Ce qui est vérifié} & \textbf{Volume} \\ \hline
+Jeu de test (novembre) & Qualité des réponses et des décisions sur des questions jamais
+vues : 813 d'usage, 48 sans réponse connue, 78 hors sujet & 939 questions \\ \hline
+Jeu de test (octobre) & Même mesure sur la base d'octobre (196 sujets) & 727 questions \\ \hline
+Conversations & Questions de suivi avec et sans historique & 20 conversations \\ \hline
+Tests du backend & Routes, flux, actions, erreurs, décision, calcul des soldes, filet de
+sécurité, détection des questions sur ses données, voyages, budget du mois, lecture des
+charges mensuelles & 57 tests \\ \hline
+Tests de l'application & Écran de chat : envoi, historique, avis, erreurs, boutons d'action,
+ajout d'une charge mensuelle après confirmation & 79 tests \\ \hline
+Essai réel & Chargement du modèle et conversation complète dans l'assistant servi & 5 questions \\ \hline
+\end{tabularx}
+\caption{Plan de tests}
+\label{tab:plan_tests}
+\end{table}
+
+\subsection{Mesures utilisées}
+
+Chaque réponse est comparée à la réponse de référence. Le score global combine quatre
+mesures :
+
+\begin{equation*}
+\text{score} = 0{,}30 \times \text{mots-clés} + 0{,}25 \times \text{sens} + 0{,}15 \times
+\text{ROUGE-L} + 0{,}30 \times \text{F1 de décision}
+\end{equation*}
+
+\begin{itemize}
+  \item \textbf{Mots-clés :} part des mots-clés attendus présents dans la réponse
+    (« Demandes », « code de 8 caractères »…).
+  \item \textbf{Sens :} similarité sémantique entre la réponse et la référence (de 0 à 1).
+  \item \textbf{ROUGE-L :} recouvrement de la plus longue suite de mots communs.
+  \item \textbf{F1 de décision :} justesse du choix entre répondre, renvoyer au support et
+    refuser, moyennée sur les trois classes.
+\end{itemize}
+
+Une réponse est comptée \emph{correcte} quand la décision est bonne et que son sens est
+proche de la référence (similarité $\geq 0{,}6$).
+
+\subsection{Résultats : évolution du score}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  name=oct, width=0.47\textwidth, height=6.4cm,
+  ymin=0.65, ymax=0.82, ytick={0.65,0.7,0.75,0.8},
+  yticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=2, use comma},
+  symbolic x coords={v16 seul, v16 + pipeline, v18}, xtick=data,
+  x tick label style={font=\scriptsize, align=center},
+  enlarge x limits=0.2,
+  nodes near coords, nodes near coords style={font=\scriptsize, /pgf/number format/.cd, fixed, fixed zerofill, precision=3, use comma},
+  axis line style={draw=black!40}, tick style={draw=black!40},
+  ymajorgrids, grid style={draw=black!8},
+  title={\small Test d'octobre (727 questions)},
+  ylabel={Score global}, ylabel style={font=\small},
+  ]
+  \addplot[color=gristexte, line width=1.2pt, mark=*, mark options={fill=gristexte}] coordinates
+    {(v16 seul,0.770) (v16 + pipeline,0.783) (v18,0.794)};
+\end{axis}
+\begin{axis}[
+  at={(oct.east)}, anchor=west, xshift=0.6cm, width=0.53\textwidth, height=6.4cm,
+  ymin=0.65, ymax=0.82, ytick={0.65,0.7,0.75,0.8}, yticklabels={},
+  symbolic x coords={v18, v19, v19 + filet, v20}, xtick=data,
+  x tick label style={font=\scriptsize, align=center},
+  enlarge x limits=0.15,
+  axis line style={draw=black!40}, tick style={draw=black!40},
+  ymajorgrids, grid style={draw=black!8},
+  title={\small Test de novembre (939 questions)},
+  ]
+  \addplot[color=gristexte, line width=1.2pt, mark=*, mark options={fill=gristexte},
+    nodes near coords, nodes near coords style={font=\scriptsize, /pgf/number format/.cd, fixed, fixed zerofill, precision=3, use comma}]
+    coordinates {(v18,0.682) (v19,0.690) (v19 + filet,0.705)};
+  \addplot[color=lagon, line width=1.2pt, mark=*, mark size=3.2pt, mark options={fill=lagon}] coordinates
+    {(v19 + filet,0.705) (v20,0.731)};
+  \node[font=\scriptsize\bfseries, text=lagon, above=3pt] at (axis cs:v20,0.731) {0,731};
+\end{axis}
+\end{tikzpicture}
+\caption{Score global par version ; les deux tests ne se comparent pas entre eux}
+\label{fig:scores}
+\end{figure}
+
+Chaque amélioration a fait progresser le score. Le meilleur score est \textbf{0,794} (v18)
+sur le test d'octobre et \textbf{0,731} (v20, en service) sur le test de novembre, plus
+difficile car il couvre les nouvelles fonctions.
+
+\subsection{Résultats détaillés de la version en service}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|Y|C{2.2cm}|C{2.2cm}|}
+\hline
+\rowcolor{entete}\textbf{Mesure (test de novembre)} & \textbf{v18} & \textbf{v20} \\ \hline
+Score global & 0,682 & \textbf{0,731} \\ \hline
+Mots-clés attendus retrouvés & 60,6\,\% & \textbf{66,1\,\%} \\ \hline
+Similarité de sens avec la référence & 0,738 & \textbf{0,780} \\ \hline
+F1 de décision & 0,752 & \textbf{0,799} \\ \hline
+Réponses correctes & 68,3\,\% & \textbf{73,7\,\%} \\ \hline
+Questions d'usage renvoyées au support à tort & 12,3\,\% & \textbf{7,4\,\%} \\ \hline
+Questions hors sujet auxquelles il répond & 3,8\,\% & \textbf{2,6\,\%} \\ \hline
+Questions sans réponse connue auxquelles il répond quand même & \textbf{12,5\,\%} & 14,6\,\% \\ \hline
+Temps de réponse moyen / 95\textsuperscript{e} centile (v20) & \multicolumn{2}{c|}{1,5\,s / 2,0\,s} \\ \hline
+\end{tabularx}
+\caption{Comparaison de v18 et v20 sur le test de novembre}
+\label{tab:v18_v20}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|Y|C{3cm}|C{3cm}|}
+\hline
+\rowcolor{entete}\textbf{Décision attendue} & \textbf{Bien traitée (rappel)} & \textbf{Précision} \\ \hline
+Répondre (813 questions d'usage) & 91,0\,\% & 98,8\,\% \\ \hline
+Renvoyer au support (48 questions) & 85,4\,\% & 40,2\,\% \\ \hline
+Refuser (78 questions hors sujet) & 96,2\,\% & 85,2\,\% \\ \hline
+\end{tabularx}
+\caption{Qualité des décisions de v20 par classe}
+\label{tab:decisions_classes}
+\end{table}
+
+La précision du renvoi au support (40,2\,\%) est faible : une partie des questions d'usage
+reçoit encore « je n'ai pas cette information » alors que la réponse existe (7,4\,\% des
+questions d'usage). C'est le principal défaut restant.
+
+\subsection{Résultats par catégorie}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, bar width=0.17cm, width=0.8\textwidth, height=13.5cm,
+  xmin=0, xmax=115, xtick={0,25,50,75,100},
+  symbolic y coords={Fonctions d'IA, Programme du voyage, Offres, Compte et notifications, Budget,
+    Gestion des activités, Partage des dépenses, Fiabilité, Situations, Assistant, Dépenses,
+    Rejoindre, Concurrents, Activités, Compte, Environnement, Fonctionnement de l'app, Soldes},
+  ytick=data, y tick label style={font=\scriptsize},
+  enlarge y limits=0.03,
+  nodes near coords, nodes near coords style={font=\tiny},
+  axis line style={draw=black!40}, tick style={draw=black!40},
+  xmajorgrids, grid style={draw=black!8},
+  xlabel={Réponses correctes (\%)}, xlabel style={font=\small},
+  legend style={at={(0.5,1.01)}, anchor=south, legend columns=-1, draw=none, font=\small},
+  ]
+  \addplot[fill=gristexte!50, draw=none] coordinates {
+    (21,Fonctions d'IA) (10,Programme du voyage) (21,Offres) (19,Compte et notifications) (21,Budget)
+    (33,Gestion des activités) (77,Partage des dépenses) (81,Fiabilité) (80,Situations) (88,Assistant)
+    (86,Dépenses) (81,Rejoindre) (87,Concurrents) (88,Activités) (90,Compte) (88,Environnement)
+    (98,Fonctionnement de l'app) (100,Soldes)};
+  \addplot[fill=lagon, draw=none] coordinates {
+    (29,Fonctions d'IA) (31,Programme du voyage) (36,Offres) (38,Compte et notifications) (40,Budget)
+    (46,Gestion des activités) (79,Partage des dépenses) (81,Fiabilité) (82,Situations) (82,Assistant)
+    (86,Dépenses) (89,Rejoindre) (89,Concurrents) (89,Activités) (90,Compte) (91,Environnement)
+    (98,Fonctionnement de l'app) (100,Soldes)};
+  \legend{v18, v20 (en service)}
+\end{axis}
+\end{tikzpicture}
+\caption{Réponses correctes par catégorie, v18 et v20 ; les six catégories du bas ont été
+ajoutées en novembre}
+\label{fig:categories}
+\end{figure}
+
+Les catégories d'origine dépassent 75\,\% de réponses correctes. Les six catégories ajoutées
+en novembre progressent toutes avec v20 (le programme du voyage passe de 10 à 31\,\%), mais
+restent sous 50\,\%.
+
+\subsection{Robustesse : erreurs, questions ambiguës et sollicitations inattendues}
+
+\begin{itemize}
+  \item \textbf{Questions hors sujet :} 96,2\,\% sont refusées ; seules 2,6\,\% reçoivent une
+    réponse.
+  \item \textbf{Questions mal écrites, en anglais ou en darija :} elles font partie du test ;
+    la recherche sémantique les rapproche des questions connues.
+  \item \textbf{Questions de suivi, ambiguës seules :} avec l'historique, les mots-clés
+    attendus sont retrouvés dans 90\,\% des réponses, contre 72\,\% sans historique.
+  \item \textbf{Erreurs techniques :} serveur occupé (503 après 30\,s), message trop long
+    (refusé), base de données injoignable (repli) : tous couverts par des tests.
+\end{itemize}
+
+\subsection{Analyse des erreurs}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.6cm}|Y|L{3.4cm}|}
+\hline
+\rowcolor{entete}\textbf{Erreur} & \textbf{Cause} & \textbf{Correction} \\ \hline
+« Je n'ai pas cette information » alors que le passage est fourni & Réflexe appris au premier
+affinage, quand ces fonctions n'existaient pas & Filet de sécurité, réentraînement v20 \\ \hline
+Réponse à côté sur les nouvelles fonctions & Le bon sujet n'est en tête que dans 69\,\% des cas &
+Perspective : réentraîner la recherche \\ \hline
+Réponse au lieu du support (14,6\,\%) & Le modèle complète avec un passage voisin & Perspective :
+plus d'exemples « support » \\ \hline
+« Qui doit accepter ma demande ? » pris pour une question de soldes & Détection par « qui doit » &
+Corrigé + test \\ \hline
+\end{tabularx}
+\caption{Analyse des principales erreurs}
+\label{tab:erreurs_analyse}
+\end{table}
+
+\subsection{Améliorations documentées}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{2.2cm}|Y|L{3.6cm}|}
+\hline
+\rowcolor{entete}\textbf{Date} & \textbf{Changement} & \textbf{Effet mesuré} \\ \hline
+30 nov. 2026 & v20 : une époque complète de réentraînement & 0,705 $\rightarrow$ 0,731 \\ \hline
+30 nov. 2026 & Correction de la détection « devoir + verbe » & Défaut supprimé, test ajouté \\ \hline
+29 nov. 2026 & Filet de sécurité (passage vérifié) & 0,690 $\rightarrow$ 0,705 \\ \hline
+29 nov. 2026 & Base enrichie (196 $\rightarrow$ 271 sujets) + v19 & 0,670 $\rightarrow$ 0,690 \\ \hline
+29 nov. 2026 & v18 : réentraînement avec contexte (RAFT) & 0,783 $\rightarrow$ 0,794 \\ \hline
+29 nov. 2026 & Routeur + RAG + mémoire + soldes + streaming & 0,770 $\rightarrow$ 0,783 ;
+hors sujet répondu 14\,\% $\rightarrow$ 10\,\% \\ \hline
+10 oct. 2026 & v16 : LoRA sur 36 couches, jeu de données v2 & 0,770 (test d'oct.) \\ \hline
+\end{tabularx}
+\caption{Historique des améliorations et de leur effet}
+\label{tab:ameliorations}
+\end{table}

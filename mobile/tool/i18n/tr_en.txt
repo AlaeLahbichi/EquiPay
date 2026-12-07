@@ -831,3 +831,6 @@
 830	Switzerland
 831	Canada
 832	Spain
+833	Thanks for your feedback!
+834	Helpful answer
+835	Unhelpful answer

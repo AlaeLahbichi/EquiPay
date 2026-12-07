@@ -124,7 +124,8 @@ class _CategoryPicker extends StatelessWidget {
     spacing: 8,
     runSpacing: 8,
     children: [
-      for (final c in BudgetCategory.of(kind))
+      // La catégorie actuelle reste visible même si elle a été masquée depuis
+      for (final c in [if (!BudgetCategory.of(kind).contains(value) && value.kind == kind) value, ...BudgetCategory.of(kind)])
         ChoiceChip(
           avatar: Icon(c.icon, size: 18, color: c.color),
           label: Text(c.label),
@@ -803,6 +804,236 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         ),
         const SizedBox(height: 8),
         _SaveButton(saving: _saving, onPressed: _save, error: _error),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Catégories : créer, renommer, budget maximum, supprimer
+// -----------------------------------------------------------------------------
+
+/// Crée (category null) ou modifie une catégorie. Renvoie true si quelque chose a changé.
+Future<bool> showCategorySheet(
+  BuildContext context, {
+  required BudgetKind kind,
+  required String currency,
+  required bool canLimit,
+  BudgetCategory? category,
+  double? limit,
+}) => _sheet(
+  context,
+  _CategorySheet(kind: kind, currency: currency, canLimit: canLimit, category: category, limit: limit),
+);
+
+class _CategorySheet extends StatefulWidget {
+  const _CategorySheet({
+    required this.kind,
+    required this.currency,
+    required this.canLimit,
+    this.category,
+    this.limit,
+  });
+
+  final BudgetKind kind;
+  final String currency;
+  final bool canLimit;
+  final BudgetCategory? category;
+  final double? limit;
+
+  @override
+  State<_CategorySheet> createState() => _CategorySheetState();
+}
+
+class _CategorySheetState extends State<_CategorySheet> {
+  late final _name = TextEditingController(text: widget.category?.label ?? '');
+  late final _amount = TextEditingController(text: _amountText(widget.limit));
+  late String _icon = widget.category?.iconKey ?? 'label';
+  late Color _color = widget.category?.color ?? budgetColors.first;
+  var _saving = false;
+  String? _error;
+
+  BudgetCategory? get _c => widget.category;
+
+  /// Icône et couleur modifiables seulement pour une catégorie créée par l'utilisateur.
+  bool get _custom => _c == null || _c!.custom;
+
+  bool get _withLimit => widget.kind == BudgetKind.expense && widget.canLimit;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await action();
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = friendlyError(e);
+        });
+      }
+    }
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = tr('Donne un nom à la catégorie'));
+      return;
+    }
+    double? amount;
+    if (_withLimit && _amount.text.trim().isNotEmpty) {
+      amount = parseAmount(_amount.text);
+      if (amount == null) {
+        setState(() => _error = tr('Montant invalide'));
+        return;
+      }
+    }
+    final repo = BudgetRepository.instance;
+    _run(() async {
+      final c = _c;
+      final key = c?.name ?? BudgetCategoryRow.newKey();
+      if (_custom) {
+        await repo.saveCategory(
+          BudgetCategoryRow(key: key, kind: widget.kind, name: name, icon: _icon, color: colorHex(_color)),
+        );
+      } else if (name != c!.label) {
+        await repo.saveCategory(
+          BudgetCategoryRow(key: key, kind: widget.kind, name: name == c.defaultLabel ? null : name),
+        );
+      }
+      if (_withLimit && amount != widget.limit) {
+        final target =
+            c ?? BudgetCategory.custom(name: key, label: name, iconKey: _icon, color: _color, income: false);
+        await repo.setLimit(target, amount);
+      }
+    });
+  }
+
+  Future<void> _delete() async {
+    final c = _c!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(c.custom ? tr('Supprimer « {0} » ?', [c.label]) : tr('Masquer « {0} » ?', [c.label])),
+        content: Text(
+          c.custom
+              ? tr('Ses mouvements et charges passeront dans « {0} ». Son budget maximum est retiré.', [c.fallback.label])
+              : tr('Elle ne sera plus proposée. Tes mouvements déjà notés la gardent, et tu pourras la rétablir.'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Annuler'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(c.custom ? tr('Supprimer') : tr('Masquer')),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) _run(() => BudgetRepository.instance.deleteCategory(c));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final c = _c;
+    return BudgetSheet(
+      title: c == null ? tr('Nouvelle catégorie') : tr('Modifier la catégorie'),
+      children: [
+        TextField(
+          controller: _name,
+          autofocus: c == null,
+          maxLength: 40,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: tr('Nom'),
+            border: const OutlineInputBorder(),
+            prefixIcon: Icon(c?.custom == false ? c!.icon : budgetIcons[_icon], color: _color),
+          ),
+        ),
+        if (c != null && !c.custom && c.label != c.defaultLabel)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () => setState(() => _name.text = c.defaultLabel),
+              child: Text(tr('Rétablir le nom « {0} »', [c.defaultLabel])),
+            ),
+          ),
+        if (_custom) ...[
+          const SizedBox(height: 4),
+          Text(tr('Icône'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final e in budgetIcons.entries)
+                InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => setState(() => _icon = e.key),
+                  child: CircleAvatar(
+                    radius: 20,
+                    backgroundColor: e.key == _icon ? _color.withValues(alpha: 0.22) : colors.surfaceContainerHighest,
+                    child: Icon(e.value, size: 20, color: e.key == _icon ? _color : colors.onSurfaceVariant),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(tr('Couleur'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final col in budgetColors)
+                InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => setState(() => _color = col),
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: col,
+                    child: col == _color ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (widget.kind == BudgetKind.expense) ...[
+          const SizedBox(height: 16),
+          if (_withLimit) ...[
+            _AmountField(controller: _amount, currency: widget.currency, label: tr('Budget maximum par mois')),
+            const SizedBox(height: 4),
+            Text(
+              tr('Laisse vide pour ne pas fixer de maximum. Tu es prévenu à 80 % et au dépassement.'),
+              style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+            ),
+          ] else
+            Text(
+              tr('Le budget maximum par catégorie est disponible à partir de l\'offre Plus.'),
+              style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+            ),
+        ],
+        const SizedBox(height: 16),
+        _SaveButton(saving: _saving, error: _error, onPressed: _save),
+        if (c != null && c.removable)
+          TextButton.icon(
+            onPressed: _saving ? null : _delete,
+            style: TextButton.styleFrom(foregroundColor: colors.error),
+            icon: Icon(c.custom ? Icons.delete_outline_rounded : Icons.visibility_off_rounded),
+            label: Text(c.custom ? tr('Supprimer la catégorie') : tr('Masquer la catégorie')),
+          ),
       ],
     );
   }

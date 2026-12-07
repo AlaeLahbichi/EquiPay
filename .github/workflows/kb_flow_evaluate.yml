@@ -1,0 +1,100 @@
+name: KB-Flow candidate evaluation
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+    paths:
+      - "ml/data/source/topics/90_kb_flow_*.yaml"
+  workflow_dispatch:
+    inputs:
+      candidate_ref:
+        description: Branch containing the reviewed KB topic YAML
+        required: true
+        type: string
+      pr_number:
+        description: Pull request number to report the result on
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  evaluate:
+    # This runner must be a dedicated Mac with the ML environment and model already installed.
+    runs-on: [self-hosted, macOS, equipay-ml]
+    if: ${{ !github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - name: Checkout trusted evaluation code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: trusted
+
+      - name: Checkout candidate data only
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || inputs.candidate_ref }}
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: ml/data/source/topics
+          sparse-checkout-cone-mode: true
+
+      - name: Copy and validate candidate topics
+        env:
+          TRUSTED_DIR: ${{ github.workspace }}/trusted
+          CANDIDATE_DIR: ${{ github.workspace }}/candidate
+          KB_FLOW_PYTHON: ${{ vars.KB_FLOW_PYTHON }}
+          CANDIDATE_REF: ${{ github.event.pull_request.head.ref || inputs.candidate_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          files=("$CANDIDATE_DIR"/ml/data/source/topics/90_kb_flow_*.yaml)
+          if [ ! -f "${files[0]}" ]; then
+            echo "No generated KB-Flow topic YAML found" >&2
+            exit 2
+          fi
+          cp "${files[@]}" "$TRUSTED_DIR/ml/data/source/topics/"
+          cd "$TRUSTED_DIR"
+          "$KB_FLOW_PYTHON" ml/scripts/build_dataset.py
+
+      - name: Build isolated KB and evaluate
+        env:
+          KB_FLOW_PYTHON: ${{ vars.KB_FLOW_PYTHON }}
+          EQUIPAY_MODEL_DIR: ${{ vars.EQUIPAY_MODEL_DIR }}
+          EQUIPAY_RETRIEVER_DIR: ${{ vars.EQUIPAY_RETRIEVER_DIR }}
+          EQUIPAY_ROUTER_DIR: ${{ vars.EQUIPAY_ROUTER_DIR }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          cd trusted
+          assistant="$RUNNER_TEMP/kb-flow-assistant-$PR_NUMBER"
+          mkdir -p "$assistant"
+          ln -sfn "$EQUIPAY_RETRIEVER_DIR" "$assistant/retriever"
+          ln -sfn "$EQUIPAY_ROUTER_DIR" "$assistant/router"
+          EQUIPAY_ASSISTANT_DIR="$assistant" "$KB_FLOW_PYTHON" ml/scripts/build_kb.py
+          label="kb-flow-pr-$PR_NUMBER"
+          "$KB_FLOW_PYTHON" ml/scripts/eval_pipeline.py \
+            --model "$EQUIPAY_MODEL_DIR" --assistant "$assistant" --label "$label"
+          "$KB_FLOW_PYTHON" automation/kb_flow/compare_eval.py \
+            "ml/logs/eval_$label.json" automation/kb_flow/baseline.json \
+            "$RUNNER_TEMP/kb-flow-report-$PR_NUMBER.md"
+
+      - name: Report result on pull request
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          report="$RUNNER_TEMP/kb-flow-report-$PR_NUMBER.md"
+          if [ ! -f "$report" ]; then
+            printf '### KB-Flow : ⚠️ évaluation interrompue (%s)\n\nLe score n'"'"'a pas pu être calculé.\n' "$JOB_STATUS" > "$report"
+          fi
+          printf '\n[Détails du run](%s)\n' "$RUN_URL" >> "$report"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$report"
+          rm -f "$report"

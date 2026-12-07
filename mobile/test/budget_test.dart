@@ -62,6 +62,34 @@ void main() {
     expect(goal.monthlyNeeded(DateTime(2026, 10, 29)), 4500 / 6);
   });
 
+  test('catégories : créer, renommer, masquer, supprimer (mouvements déplacés dans Autre)', () async {
+    final repo = MemoryBudgetRepository();
+    await repo.saveCategory(
+      const BudgetCategoryRow(key: 'c_chat', kind: BudgetKind.expense, name: 'Chat', icon: 'pets', color: '16A34A'),
+    );
+    await repo.saveCategory(const BudgetCategoryRow(key: 'courses', kind: BudgetKind.expense, name: 'Supermarché'));
+    BudgetCategories.apply(await repo.categories());
+    final chat = BudgetCategory.fromName('c_chat');
+    expect(chat.label, 'Chat');
+    expect(BudgetCategory.courses.label, 'Supermarché');
+    expect(BudgetCategory.of(BudgetKind.expense), contains(chat));
+
+    await repo.saveEntry(
+      BudgetEntry(id: '', kind: BudgetKind.expense, name: 'Croquettes', amount: 120, category: chat, date: DateTime(2026, 12, 3)),
+    );
+    await repo.setLimit(chat, 300);
+    await repo.deleteCategory(chat);
+    await repo.deleteCategory(BudgetCategory.transport);
+    BudgetCategories.apply(await repo.categories());
+
+    expect((await repo.entries(DateTime(2026, 12))).single.category, BudgetCategory.autre);
+    expect(await repo.limits(), isEmpty);
+    expect(BudgetCategory.of(BudgetKind.expense), isNot(contains(BudgetCategory.transport)));
+    expect(BudgetCategory.transport.hidden, isTrue);
+    expect(BudgetCategory.autre.removable, isFalse);
+    BudgetCategories.apply(const []);
+  });
+
   test('traductions : valeurs insérées et texte inconnu laissé en français', () {
     AppLanguage.current = AppLanguage.en;
     expect(tr('Payé par {0} · {1}', ['Sara', 'hier']), 'Paid by Sara · hier');

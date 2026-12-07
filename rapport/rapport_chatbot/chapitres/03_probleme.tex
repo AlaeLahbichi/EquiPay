@@ -1,0 +1,107 @@
+% =====================================================================
+\chapitre{Étape 1 --- Caractériser le problème}\label{sec:probleme}
+% =====================================================================
+
+\subsection{Quel besoin réel le chatbot doit-il satisfaire ?}
+
+\equipay permet à un groupe de partager ses dépenses : il calcule qui doit combien à qui,
+organise le programme d'un voyage, gère un budget personnel et propose des fonctions d'IA
+(scan de tickets, dépense décrite en une phrase). L'application compte quatre onglets,
+quatre types d'activité, trois rôles, quatre offres et des dizaines d'écrans. Les
+utilisateurs se posent donc des questions d'usage concrètes :
+
+\begin{itemize}
+  \item « Comment rejoindre une activité avec un code ? »
+  \item « Pourquoi mon solde est négatif ? »
+  \item « Un spectateur peut-il ajouter une dépense ? »
+  \item « Combien je dois à Sara ? »
+\end{itemize}
+
+Le besoin est d'obtenir une \textbf{réponse juste et immédiate}, dans l'application,
+au moment où la question se pose, souvent en voyage et en groupe.
+
+\subsection{Pour qui et dans quel contexte ?}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L{3.6cm}|Y|}
+\hline
+\rowcolor{entete}\textbf{Utilisateur} & \textbf{Situation et attentes} \\ \hline
+Nouvel utilisateur, sans compte & Découvre l'app, veut savoir si elle est gratuite et comment
+créer une activité. Doit pouvoir poser ses questions sans se connecter. \\ \hline
+Membre d'une activité & Ajoute des dépenses en voyage, veut comprendre son solde ou une
+règle (qui peut modifier une dépense). Écrit vite, avec des fautes, parfois en anglais ou en darija. \\ \hline
+Créateur d'une activité & Gère les demandes, les rôles, le programme. Pose des questions plus
+avancées (spectateurs, archivage, suppression). \\ \hline
+Utilisateur connecté & Veut ses propres chiffres : « combien je dois ? », « qui me doit ? ». \\ \hline
+\end{tabularx}
+\caption{Utilisateurs visés et contexte d'utilisation}
+\label{tab:personas}
+\end{table}
+
+\subsection{Comment ce besoin est-il traité aujourd'hui ?}
+
+Sans assistant, l'utilisateur cherche seul dans les écrans ou écrit au support par email,
+et attend une réponse humaine. Les applications comparables (Tricount, Splitwise) proposent
+surtout une FAQ statique, qui ne connaît ni la question exacte ni les données de
+l'utilisateur. La figure~\ref{fig:avant_apres} compare les deux parcours.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  bloc/.style={rectangle, rounded corners=5pt, draw=#1, line width=1pt, fill=#1!7, align=center,
+               text width=3.2cm, inner sep=6pt, font=\small},
+  fl/.style={-{Latex[length=2.4mm]}, line width=0.9pt, draw=#1},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  titre/.style={font=\bfseries\small, text=bleu},
+  ]
+  \node[titre, anchor=west] at (-1.8,1.3) {Aujourd'hui, sans assistant};
+  \node[bloc=gristexte] (q1) at (0,0) {Question\\ dans l'app};
+  \node[bloc=gristexte] (f1) at (4.6,0) {Recherche dans\\ les écrans ou FAQ};
+  \node[bloc=rembourser] (m1) at (9.2,0) {Email au support};
+  \node[bloc=gristexte] (r1) at (13.8,0) {Réponse humaine\\ \scriptsize plusieurs heures};
+  \draw[fl=gristexte] (q1) -- (f1);
+  \draw[fl=gristexte] (f1) -- node[et, above=2pt] {pas trouvé} (m1);
+  \draw[fl=gristexte] (m1) -- node[et, above=2pt] {attente} (r1);
+
+  \node[titre, anchor=west] at (-1.8,-1.9) {Avec l'assistant EquiPay};
+  \node[bloc=lagon] (q2) at (0,-3.2) {Question\\ dans l'écran Support};
+  \node[bloc=lagon] (a2) at (4.6,-3.2) {Assistant\\ \scriptsize base vérifiée + soldes};
+  \node[bloc=lagon] (r2) at (9.2,-3.2) {Réponse affichée\\ \scriptsize environ 1,5\,s};
+  \node[bloc=orange] (s2) at (13.8,-3.2) {Support humain\\ \scriptsize seulement si inconnu};
+  \draw[fl=lagon] (q2) -- (a2);
+  \draw[fl=lagon] (a2) -- (r2);
+  \draw[fl=orange, dashed] (r2) -- node[et, above=2pt] {renvoi} (s2);
+\end{tikzpicture}}
+\caption{Traitement d'une question sans et avec l'assistant}
+\label{fig:avant_apres}
+\end{figure}
+
+\subsection{Livrable : cahier des charges initial}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|C{0.9cm}|Y|L{4.2cm}|}
+\hline
+\rowcolor{entete}\textbf{N°} & \textbf{Exigence initiale} & \textbf{Critère de validation} \\ \hline
+1 & Répondre en français, court et précis, aux questions sur \equipay et sur le partage
+des dépenses. & Réponses correctes sur un test de questions jamais vues. \\ \hline
+2 & Ne jamais inventer une fonction : sans information, renvoyer vers le support. & Taux de
+renvoi au support sur les questions sans réponse connue. \\ \hline
+3 & Refuser poliment les questions sans rapport avec l'application. & Taux de refus des
+questions hors sujet. \\ \hline
+4 & Comprendre les questions de suivi d'une conversation. & Test de conversations à deux tours. \\ \hline
+5 & Pour un utilisateur connecté, donner ses propres soldes sans erreur de calcul ; lister
+ses voyages, en donner le détail, ouvrir leur page, résumer son budget du mois et proposer
+d'ajouter une charge mensuelle. & Calcul déterministe, tests unitaires. \\ \hline
+6 & Comprendre l'anglais, la darija et les fautes de frappe. & Questions variées dans le test. \\ \hline
+7 & Modèle ouvert, entraîné et servi en local, sans coût d'API. & Inférence sur le Mac M3 Pro. \\ \hline
+8 & Afficher la réponse rapidement et gérer les erreurs (serveur occupé, hors ligne). & Temps
+de réponse, messages d'erreur clairs. \\ \hline
+\end{tabularx}
+\caption{Cahier des charges initial de l'assistant}
+\label{tab:cdc}
+\end{table}

@@ -1,0 +1,74 @@
+% ---------------------------------------------------------------------
+%  Pages liminaires (numérotées en chiffres romains)
+% ---------------------------------------------------------------------
+
+\pagetitre{RÉSUMÉ}
+
+Ce rapport présente l'assistant conversationnel intégré à \equipay, une application mobile
+de partage des dépenses de groupe. L'assistant répond aux questions des utilisateurs sur
+l'usage de l'application et sur le partage des dépenses, directement dans l'écran Support,
+sans attendre une réponse humaine.
+
+La version en service, \textbf{equipay-assistant v20}, repose sur Qwen3-4B affiné avec LoRA,
+entouré d'un pipeline qui traite d'abord les cas sûrs sans génération : calcul exact des
+soldes depuis Supabase, refus des questions hors sujet et renvoi vers le support. Pour un
+utilisateur connecté, il liste aussi ses voyages, détaille un voyage (membres, dépenses), ouvre
+sa page, résume le budget du mois et propose d'ajouter des charges mensuelles, toujours par
+calcul et avec confirmation avant tout ajout. Les autres
+questions sont générées à partir de passages vérifiés retrouvés dans une base de
+connaissances de 271 sujets (RAG), en tenant compte des six derniers messages de la
+conversation. Tous les entraînements des dernières versions ont été réalisés en local, sur le
+GPU d'un Mac M3 Pro avec MLX.
+
+Sur un test de 939 questions jamais vues, v20 obtient un \textbf{score global de 0,731},
+prend la bonne décision (répondre, renvoyer au support ou refuser) dans \textbf{91,2\,\%}
+des cas et donne \textbf{73,7\,\%} de réponses correctes, dont \textbf{87,4\,\%} sur les
+fonctions d'origine de l'application. Le meilleur score mesuré est \textbf{0,794} (v18) sur
+le test d'octobre, plus restreint.
+
+\noindent\textbf{Mots-clés :} Chatbot, LLM, Qwen3-4B, LoRA, RAG, RAFT, MLX, recherche
+sémantique, routage, évaluation, Flutter, FastAPI, Supabase.
+
+% ---------------------------------------------------------------------
+\pagetitre{SYNTHÈSE DES RÉSULTATS}
+
+Le tableau~\ref{tab:synthese} regroupe les indicateurs de la version en service. Ils sont
+mesurés sur le test de novembre (939 questions : 813 questions d'usage, 48 questions sans
+réponse connue et 78 questions hors sujet), qui couvre aussi les fonctions ajoutées en
+novembre (budget, offres, programme du voyage, fonctions d'IA).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|Y|C{3.2cm}|}
+\hline
+\rowcolor{entete}\textbf{Indicateur} & \textbf{v20 (en service)} \\ \hline
+Score global (0 à 1) & \textbf{0,731} \\ \hline
+Bonne décision : répondre, renvoyer au support ou refuser & \textbf{91,2\,\%} \\ \hline
+Réponses correctes (sens proche de la référence) & \textbf{73,7\,\%} \\ \hline
+Réponses correctes, fonctions d'origine (588 questions) & \textbf{87,4\,\%} \\ \hline
+Réponses correctes, nouvelles fonctions (225 questions) & 37,8\,\% \\ \hline
+Questions hors sujet bien refusées & 96,2\,\% \\ \hline
+Questions sans réponse connue renvoyées au support & 85,4\,\% \\ \hline
+Questions de suivi comprises grâce à la mémoire & 90\,\% \\ \hline
+Temps de réponse moyen & 1,5\,s \\ \hline
+\end{tabularx}
+\caption{Indicateurs de la version en service (test de novembre)}
+\label{tab:synthese}
+\end{table}
+
+\begin{encadre}
+\textbf{Meilleurs scores.} 0,794 pour v18 sur le test d'octobre (727 questions) et 0,731 pour
+v20 sur le test de novembre (939 questions). Les deux tests ne se comparent pas : celui de
+novembre inclut les nouvelles fonctions de l'application, plus difficiles.
+\end{encadre}
+
+% ---------------------------------------------------------------------
+\clearpage
+\setstretch{1.2}
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\setstretch{1.35}
