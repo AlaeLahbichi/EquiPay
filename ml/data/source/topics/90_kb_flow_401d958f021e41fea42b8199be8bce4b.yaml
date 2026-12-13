@@ -1,0 +1,18 @@
+category: kb_flow
+topics:
+- id: kb_documentation_information_lassistant
+  answer: "Je n'ai pas cette information. Pour cette question, contacte l'assistant EquiPay : il t'aidera à trouver la réponse dans la documentation."
+  keywords:
+  - "documentation"
+  - "information"
+  - "l'assistant"
+  - "question"
+  questions:
+  - "Est-ce qu'on peut dupliquer une dépense dans une activité ?"
+  - "Comment dupliquer une dépense ?"
+  - "Peut-on dupliquer une dépense ?"
+  - "Comment faire pour dupliquer une dépense ?"
+  - "Dis-moi : est-ce qu'on peut dupliquer une dépense dans une activité ?"
+  - "Dis-moi : comment dupliquer une dépense ?"
+  - "Dis-moi : peut-on dupliquer une dépense ?"
+  - "Dis-moi : comment faire pour dupliquer une dépense ?"
